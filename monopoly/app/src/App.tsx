@@ -283,7 +283,7 @@ export default function App() {
       setChanceNotice(ev);
       setTimeout(() => {
         setChanceNotice((prev) => (prev?.id === ev.id ? null : prev));
-      }, 5000);
+      }, 4000);
     },
     []
   );
@@ -479,7 +479,7 @@ export default function App() {
     setOnlineChanceNotice(ev);
     const timer = setTimeout(() => {
       setOnlineChanceNotice((prev) => (prev?.id === ev.id ? null : prev));
-    }, 5000);
+    }, 4000);
     return () => clearTimeout(timer);
   }, [onlineRoom?.game?.lastChanceEvent]);
 
