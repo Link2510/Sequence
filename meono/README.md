@@ -11,6 +11,7 @@ Game bài Mèo Nổ Vietnamese, bàn tối đa 5 người, chơi solo với AI h
 - Solo nhanh với 1–4 AI (3 cấp độ Dễ / Thường / Láu cá).
 - Phòng chờ công khai hoặc bằng mã 5 ký tự, thêm/bớt AI, sẵn sàng rồi bắt đầu.
 - Cửa sổ chặn **Không Đâu! (Nope)** không giới hạn thời gian: ván chỉ chốt khi mọi người còn sống đã NOPE hoặc bấm “Cho qua”. Người thoát ra giữa cửa sổ được coi như đã Cho qua để tránh treo ván.
+- Tay trên 8 lá tự thu nhỏ thẻ bài và xuống nhiều hàng; vẫn giữ thanh cuộn ngang/dọc dự phòng khi màn hình hẹp.
 - 13 lá bài có ảnh thật (file local), luật đầy đủ: Nope, Attack, Skip, Favor, Shuffle, See the Future, combo mèo, Gỡ Bom/đặt lại Mèo Nổ.
 - Đồng bộ phòng qua Firebase Realtime Database của project `sequence-23c7f`.
 
@@ -41,6 +42,8 @@ Source gốc chạy WebSocket (`server.ts`); với static hosting phải giữ `
 - SDK Firebase tải từ `gstatic.com` khi mở trang (chế độ online); chế độ solo chạy hoàn toàn trong browser. Font Google (Bricolage Grotesque, JetBrains Mono, Plus Jakarta Sans) tải từ `fonts.googleapis.com`/`fonts.gstatic.com`.
 - **localStorage/sessionStorage** giữ tên, avatar và mã phiên (`meono_player_name`, `meono_avatar_id`, `meono_session_id`). Không đọc clipboard, không chụp màn hình, không ghi phím, không dùng camera/microphone.
 - Tự kiểm chứng: DevTools → Network để thấy toàn bộ request; Firebase Console để xem dữ liệu RTDB; tìm `gtag`/`fbq` trong bundle — không có.
+
+
 
 
 
