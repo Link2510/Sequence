@@ -283,7 +283,7 @@ export default function App() {
       setChanceNotice(ev);
       setTimeout(() => {
         setChanceNotice((prev) => (prev?.id === ev.id ? null : prev));
-      }, 3800);
+      }, 5000);
     },
     []
   );
@@ -479,7 +479,7 @@ export default function App() {
     setOnlineChanceNotice(ev);
     const timer = setTimeout(() => {
       setOnlineChanceNotice((prev) => (prev?.id === ev.id ? null : prev));
-    }, 4200);
+    }, 5000);
     return () => clearTimeout(timer);
   }, [onlineRoom?.game?.lastChanceEvent]);
 
@@ -936,7 +936,7 @@ export default function App() {
             const nextOwnership = { ...ownershipRef.current };
             // Move player's festival marker to chosen tile
             for (const [k, v] of Object.entries(nextOwnership)) {
-              if (v.ownerId === playerId && v.hasFestival) {
+              if (v.hasFestival) {
                 nextOwnership[Number(k)] = { ...v, hasFestival: false };
               }
             }
@@ -1643,7 +1643,7 @@ export default function App() {
       sfx.buy();
       const nextOwnership = { ...ownershipRef.current };
       for (const [k, v] of Object.entries(nextOwnership)) {
-        if (v.ownerId === actor.id && v.hasFestival) {
+        if (v.hasFestival) {
           nextOwnership[Number(k)] = { ...v, hasFestival: false };
         }
       }
@@ -2282,7 +2282,7 @@ export default function App() {
 
         {showRulesModal && (
           <div
-            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
             onClick={() => setShowRulesModal(false)}
           >
             <div
@@ -2529,7 +2529,7 @@ export default function App() {
       {/* Rules Modal */}
       {showRulesModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
           onClick={() => setShowRulesModal(false)}
         >
           <div

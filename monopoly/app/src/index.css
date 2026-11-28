@@ -127,18 +127,6 @@
   animation: festival-glow 2s ease-in-out infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .animate-dice-shake,
-  .animate-token-hop,
-  .animate-token-hop-flat,
-  .animate-money-coin-travel,
-  .animate-cash-float-up,
-  .animate-notice-pop,
-  .animate-festival-glow {
-    animation: none !important;
-  }
-}
-
 /* Custom sleek scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

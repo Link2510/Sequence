@@ -1,5 +1,5 @@
-import React from 'react';
-import { Crown, RotateCcw, Trophy } from 'lucide-react';
+import React, { useState } from 'react';
+import { Crown, Eye, RotateCcw, Trophy } from 'lucide-react';
 import { PLAYER_COLORS } from '../data/characters';
 import { Player, PropertyState, VictorySummary } from '../types/game';
 import { calculateNetWorth, formatMoney } from '../utils/gameLogic';
@@ -25,6 +25,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   onPlayAgain,
   onBackToLobby,
 }) => {
+  const [showResults, setShowResults] = useState(true);
   const winner = players.find((p) => p.id === summary.winnerId) ?? players[0];
   const winnerColor = PLAYER_COLORS[winner.color];
 
@@ -36,8 +37,21 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
     return calculateNetWorth(b, ownership) - calculateNetWorth(a, ownership);
   });
 
+  if (!showResults) {
+    return (
+      <button
+        type="button"
+        onClick={() => setShowResults(true)}
+        className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-3 text-sm font-bold shadow-2xl border border-amber-300/70 cursor-pointer"
+      >
+        <Trophy className="w-4 h-4" />
+        Xem kết quả
+      </button>
+    );
+  }
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="w-full max-w-lg bg-[#0E2C27] border border-amber-400/50 rounded-2xl p-6 sm:p-8 shadow-2xl text-center">
         <div className="w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto mb-4">
           <Trophy className="w-8 h-8" />
@@ -107,6 +121,14 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
         {/* Actions */}
         <div className="mt-6 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setShowResults(false)}
+            className="w-full py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Eye className="w-4 h-4" />
+            Xem lại bàn cờ
+          </button>
           <button
             onClick={onBackToLobby}
             className="flex-1 py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-sm cursor-pointer whitespace-nowrap"

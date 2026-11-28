@@ -656,7 +656,7 @@ function resolveRoomTileLanding(
         const targetTile = getTileById(targetId);
         const nextOwn = { ...room.game.ownership };
         for (const [k, v] of Object.entries(nextOwn)) {
-          if (v.ownerId === playerId && v.hasFestival) {
+          if (v.hasFestival) {
             nextOwn[Number(k)] = { ...v, hasFestival: false };
           }
         }
@@ -1264,7 +1264,7 @@ function convertRoomPlayerToAI(
       const targetTile = getTileById(targetId);
       const nextOwn = { ...room.game.ownership };
       for (const [k, v] of Object.entries(nextOwn)) {
-        if (v.ownerId === playerId && v.hasFestival) {
+        if (v.hasFestival) {
           nextOwn[Number(k)] = { ...v, hasFestival: false };
         }
       }
@@ -1626,7 +1626,7 @@ function handleGameAction(
       const tile = getTileById(action.tileId);
       const nextOwn = { ...room.game.ownership };
       for (const [k, v] of Object.entries(nextOwn)) {
-        if (v.ownerId === current.id && v.hasFestival) {
+        if (v.hasFestival) {
           nextOwn[Number(k)] = { ...v, hasFestival: false };
         }
       }

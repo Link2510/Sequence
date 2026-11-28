@@ -87,7 +87,7 @@ export const ActionModal: React.FC<ActionModalProps> = ({
 
     return (
       <div
-        className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center p-4"
         onClick={onCloseInspect}
       >
         <div
@@ -287,7 +287,7 @@ export const ActionModal: React.FC<ActionModalProps> = ({
           ];
 
     return (
-      <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-[#0F2C27] border border-white/15 rounded-2xl overflow-hidden shadow-2xl">
           {groupMeta && <div className={`h-3 w-full ${groupMeta.barBg}`} />}
           <div className="p-6">
@@ -380,7 +380,7 @@ export const ActionModal: React.FC<ActionModalProps> = ({
     );
 
     return (
-      <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-[#0F2C27] border border-white/15 rounded-2xl overflow-hidden shadow-2xl">
           {groupMeta && <div className={`h-3 w-full ${groupMeta.barBg}`} />}
           <div className="p-6">
@@ -469,7 +469,7 @@ export const ActionModal: React.FC<ActionModalProps> = ({
     const canAfford = currentPlayer.cash >= modal.buyoutPrice;
 
     return (
-      <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-[#0F2C27] border border-amber-400/40 rounded-2xl p-6 shadow-2xl">
           <div className="text-xs font-semibold text-amber-400">
             Cơ Hội Thâu Tóm Doanh Nghiệp
@@ -516,7 +516,7 @@ export const ActionModal: React.FC<ActionModalProps> = ({
   // 5. Chance Card Reveal
   if (modal.type === 'CHANCE_CARD') {
     return (
-      <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div className="w-full max-w-sm bg-gradient-to-b from-amber-50 to-white text-slate-900 rounded-2xl p-6 shadow-2xl border-2 border-amber-400 text-center">
           <div className="w-12 h-12 rounded-full bg-amber-500/20 text-amber-700 flex items-center justify-center mx-auto mb-3">
             <HelpCircle className="w-6 h-6" />
@@ -544,7 +544,7 @@ export const ActionModal: React.FC<ActionModalProps> = ({
     const canPayBail = currentPlayer.cash >= JAIL_BAIL;
 
     return (
-      <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-[#0F2C27] border border-amber-400/40 rounded-2xl p-6 shadow-2xl">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-11 h-11 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
@@ -610,7 +610,7 @@ export const ActionModal: React.FC<ActionModalProps> = ({
     const cannotRecover = maxCash < modal.amountOwed;
 
     return (
-      <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div className="w-full max-w-lg bg-[#0F2C27] border border-rose-500/50 rounded-2xl p-6 shadow-2xl">
           <div className="text-xs font-semibold text-rose-400">
             Cảnh Báo Thanh Khoản
