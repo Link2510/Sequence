@@ -61,6 +61,26 @@ input:focus{border-color:var(--gold)}
 .tm{font-weight:700;margin-left:8px}
 .tm.warn{animation:tickPulse .5s ease-in-out infinite}@keyframes tickPulse{50%{transform:scale(1.18);text-shadow:0 0 10px #ff8a8a}}
 @media(max-width:640px){.home{grid-template-columns:1fr}.t{width:34px;height:48px;font-size:21px}.big .t{width:38px;height:54px;font-size:25px}}
+/* ---- React-style lobby layout (ported to plain CSS) ---- */
+.hero-grid{display:grid;grid-template-columns:1.35fr .85fr;gap:18px;max-width:1100px;margin:6px auto 18px;align-items:stretch}
+.hero-copy{padding:22px 6px}.hero-copy h1{font-size:clamp(28px,4.2vw,46px);line-height:1.1;letter-spacing:-.5px;font-weight:800;margin-bottom:12px}.hero-copy p{opacity:.78;line-height:1.6;max-width:640px}
+.showcase{display:flex;flex-direction:column;justify-content:space-between;gap:16px}.showcase .lbl{display:flex;justify-content:space-between;font-size:12px;opacity:.75;gap:8px;flex-wrap:wrap}.showcase .lbl b{color:var(--gold)}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.14);gap:4px;flex-wrap:wrap}
+.seg button{padding:9px 16px;border:0;border-radius:9px;background:transparent;color:rgba(255,255,255,.75);font:700 13px inherit;cursor:pointer;transition:.15s;white-space:nowrap}
+.seg button.on{background:var(--gold);color:#3a2a08;box-shadow:0 2px 0 #b88a1c}.seg button:hover:not(.on){color:#fff}
+.seg.three{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.seg.two{display:grid;grid-template-columns:repeat(2,1fr);width:100%}
+.workspace{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:1100px;margin:auto;align-items:start}
+.fcard{background:rgba(15,38,29,.92);border:1px solid rgba(255,255,255,.13);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.fcard h2{font-size:19px;margin-bottom:4px}.fcard .sub{font-size:12px;opacity:.7;margin-top:4px;line-height:1.5}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:12px;flex-wrap:wrap}
+.fld{display:flex;flex-direction:column;gap:6px}.fld>span{font-size:12px;font-weight:700;opacity:.78}
+.fld input,.fld select,.fld .seg{width:100%}.fld input{padding:11px 13px;font-size:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.toggle{width:100%;padding:10px;border-radius:12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.15);color:#fff;font:700 13px inherit;cursor:pointer}
+.toggle:hover{border-color:rgba(255,255,255,.35)}
+.primary{width:100%;padding:13px;border-radius:12px;background:var(--gold);color:#3a2a08;font:800 15px inherit;border:0;box-shadow:0 3px 0 #b88a1c;cursor:pointer}.primary:hover{filter:brightness(1.07)}
+.rooms{display:flex;flex-direction:column;gap:8px}.rooms .btn{width:100%;text-align:left}
+@media(max-width:860px){.hero-grid,.workspace,.grid2,.grid4{grid-template-columns:1fr}.hero-copy{padding:12px 4px}}
 </style></head><body><a class="bg-home" href="https://boardgameace.web.app/" title="Về sảnh trò chơi" aria-label="Về sảnh trò chơi">← Sảnh trò chơi</a>
 <style>
 .bg-home{position:fixed;left:12px;bottom:12px;z-index:2147483647;display:inline-flex;align-items:center;padding:8px 12px;border-radius:999px;background:rgba(15,18,32,.82);color:#fff;text-decoration:none;font:600 13px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 18px rgba(0,0,0,.28);backdrop-filter:blur(6px)}
@@ -71,13 +91,13 @@ input:focus{border-color:var(--gold)}
 // ====== CẤU HÌNH ======  (đổi nếu Realtime Database của bạn có URL khác)
 const DB='https://sequence-23c7f-default-rtdb.asia-southeast1.firebasedatabase.app',B=DB+'/rummikub/rooms/';
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let me=localStorage.rkid||(localStorage.rkid=Math.random().toString(36).slice(2,10)),name=localStorage.rkname||'',room=localStorage.rkroom||'',V='home',R=null,G=null,W=null,S=[],M='',es=null,L=0,RK=[],RKk=null,DG=null,JD=0,LS='',HL=[],RT=0,HM=0;const TTL=30*60000;
+let me=localStorage.rkid||(localStorage.rkid=Math.random().toString(36).slice(2,10)),name=localStorage.rkname||'',room=localStorage.rkroom||'',V='home',R=null,G=null,W=null,S=[],M='',es=null,L=0,RK=[],RKk=null,DG=null,JD=0,LS='',HL=[],RT=0,HM=0,VS='solo',RP=4,PB=true,RN='',JC='';const TTL=30*60000;
 const api=(p,m='GET',b)=>fetch(B+p+'.json',{method:m,body:b===undefined?undefined:JSON.stringify(b)}).then(r=>r.json());
 const jt=i=>i<104?-1:i<106?0:i<108?1:i<110?2:3;
 const hv=a=>a.reduce((x,i)=>x+(i>103?(jt(i)==3?0:30):i%13+1),0);
 const TLS=[[0,'Không giới hạn'],[30,'30 giây'],[60,'60 giây'],[90,'90 giây'],[120,'2 phút'],[180,'3 phút']];
 const tlOpts=v=>TLS.map(([x,l])=>`<option value="${x}" ${(v||0)==x?'selected':''}>${l}</option>`).join('');
-const AI_LEVELS=[{v:0,name:'Bống',label:'Dễ'},{v:1,name:'Bình',label:'Trung bình'},{v:2,name:'Túc',label:'Khó'}];
+const AI_LEVELS=[{v:0,name:'Bống',label:'Dễ'},{v:1,name:'Bình',label:'Vừa'},{v:2,name:'Túc',label:'Khó'}];
 const aiOpts=v=>AI_LEVELS.map(a=>`<option value="${a.v}" ${(+v||0)===a.v?'selected':''}>${a.label} · ${a.name}</option>`).join('');
 const tlSel=h=>h?`<div class="row" style="justify-content:center"><span>⏱ Thời gian mỗi lượt</span><select onchange="setTL(this.value)" class="sel">${tlOpts(R.tl)}</select></div>`:`<p>⏱ Mỗi lượt: ${(TLS.find(x=>x[0]==(R.tl||0))||TLS[0])[1]}</p>`;
 const modeSel=()=>`<p>🎮 Chế độ: ${R.mode==2?'🌀 Twist (joker đặc biệt)':'Chuẩn'}</p>`;
@@ -126,12 +146,13 @@ function msg(t){M=t;render()}
 /* ---------- phòng ---------- */
 async function create(md){name=$('#nm').value.trim();if(!name)return msg('Nhập tên của bạn trước nhé');localStorage.rkname=name;md=+md||0;
  const c=Math.random().toString(36).slice(2,6).toUpperCase();
- try{await api(c,'PUT',{h:me,s:'lobby',t:Date.now(),mode:md,p:{[me]:name}});cleanup();enter(c)}catch(e){msg('Không kết nối được máy chủ (kiểm tra Firebase)')}}
+ const rn=($('#rn')?.value||'').trim().slice(0,32)||`Bàn của ${name}`;const tl=+(($('#tl3')||$('#tl2-'+md))?.value||0);
+  try{await api(c,'PUT',{h:me,s:'lobby',t:Date.now(),mode:md,rn,cap:RP,pub:PB,tl,p:{[me]:name}});cleanup();enter(c)}catch(e){msg('Không kết nối được máy chủ (kiểm tra Firebase)')}}
 async function join(md){name=$('#nm').value.trim();if(!name)return msg('Nhập tên của bạn trước nhé');localStorage.rkname=name;md=+md||0;
  const c=$(`#cd-${md}`).value.trim().toUpperCase();
  try{const r=await api(c);if(!r)return msg('Không tìm thấy phòng '+c);
    if((r.mode||0)!==md)return msg('Phòng này thuộc chế độ '+(r.mode==2?'Twist':'Chuẩn')+' — hãy sang tab tương ứng');
-  if(!r.p[me]){if(r.g)return msg('Phòng đã bắt đầu chơi');if(Object.keys(r.p).length>=4)return msg('Phòng đã đủ 4 người');await api(c+'/p/'+me,'PUT',name);api(c,'PATCH',{t:Date.now()})}
+  if(!r.p[me]){if(r.g)return msg('Phòng đã bắt đầu chơi');if(Object.keys(r.p).length>=(r.cap||4))return msg('Phòng đã đủ người');await api(c+'/p/'+me,'PUT',name);api(c,'PATCH',{t:Date.now()})}
   enter(c)}catch(e){msg('Không kết nối được máy chủ')}}
 function enter(c){LS='';room=c;localStorage.rkroom=c;V='game';M='';if(es)es.close();
  es=new EventSource(B+c+'.json');['put','patch'].forEach(t=>es.addEventListener(t,pull));pull()}
@@ -143,7 +164,7 @@ const mkW=()=>({v:G.v,k:G.k,rack:G.h[me].slice(),tb:G.tb.map(s=>s.slice()),orig:
 function setup(){if(G&&myTurn()&&(!W||W.v!=G.v||W.k!=G.k)){W=mkW();S=[]}}
 function sortRack(mode){const playable=myTurn()&&W,src=playable?W.rack:(G&&G.h&&G.h[me]?G.h[me]:[]);if(!src.length)return;
  const cmp=mode==='s1'?((p,q)=>(p>103)-(q>103)||num(p)-num(q)||col(p)-col(q)):((p,q)=>(p>103)-(q>103)||col(p)-col(q)||num(p)-num(q));
- const sorted=src.slice().sort(cmp);if(playable)W.rack=sorted;RK=sorted.slice();if(G)RKk=G.k;render()}
+ const sorted=src.slice().sort(cmp);if(playable)W.rack=sorted;else if(G&&G.h&&G.h[me])G.h[me]=sorted;RK=sorted.slice();if(G)RKk=G.k;render()}
 function leave(){if(es)es.close();if(!L&&R&&!R.g&&room){if(R.h==me)api(room,'DELETE');else api(room+'/p/'+me,'DELETE')}if(!L)localStorage.rkroom='';L=0;LS='';ALARM='';room='';R=G=W=null;S=[];V='home';render()}
 function mkGame(ids,pv,tl,md){ids=ids.slice().sort(()=>Math.random()-.5);const d=[...Array(md==2?112:106).keys()].sort(()=>Math.random()-.5);const h={};ids.forEach(i=>h[i]=d.splice(0,14));
  if(pv&&(pv.mode||0)!=(md||0))pv=null;const sc={};ids.forEach(i=>sc[i]=(pv&&pv.sc&&pv.sc[i])||0);
@@ -168,29 +189,51 @@ function bestPlace(hand,need,maxNodes){const cnt=Array(52).fill(0);hand.forEach(
  go(0,[],0,0);const pool=hand.slice();
  return best.map(c=>c.s.map(t=>{const x=pool.find(i=>i<104&&i%52==t);pool.splice(pool.indexOf(x),1);return x}))}
 function botMove(){if(!L||!G||G.w)return;const id=G.o[G.t];if(id==me)return;HL=[];
- const lvl=+(G.aiLevel!=null?G.aiLevel:1),ai=AI_LEVELS[lvl]||AI_LEVELS[1];
- const h=G.h[id].slice(),tb=G.tb.map(q=>q.slice()),md=G.m[id],st=[],snap=(hl,txt)=>st.push({tb:tb.map(q=>q.slice()),h:h.slice(),hl,txt});
- const need=md?0:30,cap=lvl===0?300:lvl===2?200000:20000;
- if(lvl===0&&Math.random()<0.25){G.log=`${R.p[id]} (${ai.label}) đang lúng túng…`;render();return setTimeout(()=>pass(id),900)}
- let groups=bestPlace(h,need,cap);
- if(lvl===0)groups=groups.length?[groups[Math.floor(Math.random()*groups.length)]]:[];
- if(lvl===2)groups=groups.slice().sort((a,b)=>hv(b)-hv(a));
- for(const q of groups){tb.push(q);q.forEach(i=>h.splice(h.indexOf(i),1));snap(q.slice(),`đặt nhóm mới ${q.length} quân`)}
- if(lvl!==0&&md){let ch=1,rounds=lvl===2?4:1;
-  while(ch&&rounds-->0){ch=0;for(const t of h.slice()){if(t>103&&h.length>1)continue;for(let x=0;x<tb.length;x++){const q=arr(tb[x].concat(t));if(pts(q)){tb[x]=q;h.splice(h.indexOf(t),1);snap([t],'nối thêm 1 quân vào một nhóm');ch=1;break}}}}}
- G.log=`${R.p[id]} (${ai.label}) đang suy nghĩ…`;render();let i=0;
- const go=()=>{if(!L||!G||G.w||G.o[G.t]!=id)return;
-  if(i<st.length){const q=st[i++];G.tb=q.tb;G.h[id]=q.h;HL=q.hl.slice();G.log=`${R.p[id]} ${q.txt}`;render();return setTimeout(go,1100)}
-  if(!st.length){G.log=`${R.p[id]} không đi được → rút bài`;render();return setTimeout(()=>pass(id),1000)}
-  const n=st.reduce((a,q)=>a+q.hl.length,0);HL=[].concat(...st.map(q=>q.hl));G.m[id]=1;G.ps=0;
-  if(!h.length)finish(id,'Hết bài! Rummikub!');else nextTurn(`${R.p[id]} đặt ${n} quân`)};
- setTimeout(go,1200)}
+  const lvl=+(G.aiLevel!=null?G.aiLevel:1),ai=AI_LEVELS[lvl]||AI_LEVELS[1],easy=lvl===0,hard=lvl===2;
+  const h=G.h[id].slice(),tb=G.tb.map(q=>q.slice()),md=G.m[id],st=[],snap=(hl,txt)=>st.push({tb:tb.map(q=>q.slice()),h:h.slice(),hl,txt});
+  const need=md?0:30,cap=easy?300:(hard?200000:20000);
+  // React-style limits: Easy plays at most 2 sets to open / 1 new set later; Vừa & Khó up to 5.
+  let groups=bestPlace(h,need,cap);
+  if(easy)groups=groups.length?[groups[0]]:[];else groups=groups.slice(0,5);
+  if(hard)groups=groups.slice().sort((a,b)=>hv(b)-hv(a));
+  for(const q of groups){tb.push(q);q.forEach(i=>h.splice(h.indexOf(i),1));snap(q.slice(),`đặt nhóm mới ${q.length} quân`)}
+  // Vừa/Khó: attach remaining tiles to table sets; Khó also splits long runs (React hard/medium).
+  if(!easy||!groups.length){
+    let ch=1,rounds=easy?1:(hard?6:4);
+    while(ch&&rounds-->0&&h.length){ch=0;
+      for(const t of h.slice()){
+        if(t>103&&h.length>1)continue;
+        for(let x=0;x<tb.length;x++){
+          const q=arr(tb[x].concat(t));
+          if(pts(q)){tb[x]=q;h.splice(h.indexOf(t),1);snap([t],'nối thêm 1 quân vào một nhóm');ch=1;break}
+          if(!easy&&tb[x].length>=5&&t<104){
+            const set=tb[x];let done=false;
+            for(let s=2;s<=set.length-3&&!done;s++){
+              const a1=[...set.slice(0,s),t],b1=set.slice(s);
+              const a2=set.slice(0,s),b2=[t,...set.slice(s)];
+              if(pts(a1)&&pts(b1)){tb.splice(x,1,a1,b1);h.splice(h.indexOf(t),1);snap([t],'tách dãy để thêm quân');ch=1;done=true}
+              else if(pts(a2)&&pts(b2)){tb.splice(x,1,a2,b2);h.splice(h.indexOf(t),1);snap([t],'tách dãy để thêm quân');ch=1;done=true}
+            }
+            if(done)break;
+          }
+        }
+        if(ch)break;
+      }
+    }
+  }
+  G.log=`${R.p[id]} (${ai.label}) đang suy nghĩ…`;render();let i=0;
+  const go=()=>{if(!L||!G||G.w||G.o[G.t]!=id)return;
+   if(i<st.length){const q=st[i++];G.tb=q.tb;G.h[id]=q.h;HL=q.hl.slice();G.log=`${R.p[id]} ${q.txt}`;render();return setTimeout(go,1100)}
+   if(!st.length){G.log=`${R.p[id]} không đi được → rút bài`;render();return setTimeout(()=>pass(id),1000)}
+   const n=st.reduce((a,q)=>a+q.hl.length,0);HL=[].concat(...st.map(q=>q.hl));G.m[id]=1;G.ps=0;
+   if(!h.length)finish(id,'Hết bài! Rummikub!');else nextTurn(`${R.p[id]} đặt ${n} quân`)};
+  setTimeout(go,1200)}
 const push=()=>{G.v++;if(L)tick();else api(room,'PATCH',{g:JSON.stringify(G),t:Date.now()})};
 
 /* ---------- thao tác ---------- */
 function rm(ids){W.rack=W.rack.filter(i=>!ids.includes(i));W.tb=W.tb.map(s=>s.filter(i=>!ids.includes(i)))}
 function act(a,x){M='';HL=[];
- if(a=='home'){V='home'}else if(a=='tab'){HM=+x||0;render();if(window.refreshRooms)window.refreshRooms();return}else if(a=='rules'){V='rules';RT=0}else if(a=='rulesT'){V='rules';RT=1}else if(a=='create')return create(x);else if(a=='bot')return bot(x);else if(a=='join')return join(x);else if(a=='leave')return leave();else if(a=='start')return start();
+ if(a=='home'){V='home'}else if(a=='sec'||a=='cap'||a=='pub'||a=='tab'){RN=$('#rn')?.value||RN;JC=$('#cd-'+HM)?.value||JC;name=$('#nm')?.value||name;if(a=='sec')VS=x||'solo';if(a=='cap')RP=+x||4;if(a=='pub')PB=!PB;if(a=='tab')HM=+x||0;render();if(window.refreshRooms)window.refreshRooms();return}else if(a=='rules'){V='rules';RT=0}else if(a=='rulesT'){V='rules';RT=1}else if(a=='create')return create(x);else if(a=='bot')return bot(x);else if(a=='join')return join(x);else if(a=='leave')return leave();else if(a=='start')return start();
  else if(a=='copy'){navigator.clipboard&&navigator.clipboard.writeText(room);M='Đã chép mã phòng '+room}
  else if(a=='new'&&S.length){const s=S.slice();rm(s);W.tb.push(arr(s));W.tb=W.tb.filter(q=>q.length);S=[]}
  else if(a=='add'&&S.length){const s=S.slice(),n=+x;rm(s);W.tb[n].push(...s);W.tb=W.tb.filter(q=>q.length).map(arr);S=[]}
@@ -224,17 +267,45 @@ function render(){const a=$('#app');
  a.innerHTML=G?game():lobby()}
 const toast=()=>`<div class="msg">${esc(M)}</div>`;
 function home(){
- const pane=(m,label,desc)=>`<div class="pane" ${HM===m?'':'hidden'}>
- <div class="card stack"><h3>🏠 Tạo phòng ${label}</h3><p style="opacity:.75;font-size:14px">${desc}</p><button class="btn" data-a="create" data-k="${m}">Tạo phòng</button></div>
- <div class="card stack"><h3>🔑 Vào phòng ${label}</h3><input id="cd-${m}" maxlength="4" placeholder="Mã 4 ký tự" style="text-transform:uppercase;letter-spacing:4px"><button class="btn" data-a="join" data-k="${m}">Vào phòng</button></div>
- <div class="card row full" style="justify-content:space-between"><div><h3>🤖 Chơi với máy ${label}</h3><p style="opacity:.75;font-size:14px">Không cần mạng, luyện tay trước khi gặp bạn bè.</p></div><div class="row"><select id="tl2-${m}" class="sel" title="Thời gian mỗi lượt">${tlOpts(0)}</select><select id="nb-${m}" style="padding:12px;border-radius:12px;font-size:15px;background:#123b31;color:#fff;border:2px solid rgba(255,255,255,.18)"><option value="1">1 máy</option><option value="2">2 máy</option><option value="3">3 máy</option></select><button class="btn" data-a="bot" data-k="${m}">Chơi ngay</button></div></div>
- <div class="card stack full"><h3>🌐 Phòng đang mở · ${label}</h3><div id="openRooms-${m}" style="opacity:.8;font-size:14px">Đang tải danh sách phòng…</div></div>
- </div>`;
- return `<div class="hero">${logo()}<p>Xếp bài, ghép bộ, hết quân trước để chiến thắng — chọn chế độ rồi chơi với bạn bè hoặc với máy.</p></div>
-<div class="home"><div class="card stack full"><h3>Tên của bạn</h3><input id="nm" maxlength="14" placeholder="VD: Minh" value="${esc(name)}"><div class="row"><span>🎯 Độ khó AI</span><select id="ailvl" class="sel" title="Độ khó máy chơi">${aiOpts(localStorage.rkailevel||1)}</select></div></div></div>
-<div class="tabs"><button class="tab ${HM===0?'on':''}" data-a="tab" data-k="0">Chuẩn · truyền thống</button><button class="tab ${HM===2?'on':''}" data-a="tab" data-k="2">🌀 Twist</button></div>
-<div class="home">${pane(0,'Chuẩn','106 quân: số 1–13 và 2 joker ☻. Luật cổ điển.')}${pane(2,'Twist','112 quân với 8 joker đặc biệt: ☻☻, 🎨, 🪞. Xem luật trong phòng.')}
-<div class="full" style="text-align:center"><button class="btn g" data-a="${HM===2?'rulesT':'rules'}">📖 Hướng dẫn chơi</button>${toast()}<p style="opacity:.55;font-size:13px;margin-top:8px">Phòng online tự xoá sau 30 phút không hoạt động.</p></div></div>`}
+  const m=HM;
+  const seg=(items,active,action,cls)=>`<div class="seg ${cls||'two'}">${items.map(([v,l])=>`<button data-a="${action}" data-k="${v}" class="${String(active)===String(v)?'on':''}">${l}</button>`).join('')}</div>`;
+  const modeSeg=seg([[0,'Truyền thống'],[2,'🌀 Twist']],m,'tab','two');
+  const showcase=t=>t.map(i=>`<div class="t c${col(i)} jk${jt(i)}" style="font-size:20px;width:38px;height:52px">${i>103?JG[jt(i)]:num(i)}<b></b></div>`).join('');
+  const nbVal=+(document.getElementById('nb-'+m)?.value||2);
+  const solo=`<div class="fcard">
+   <div class="fhead"><div><h2>Thiết lập trận đấu với Máy</h2><div class="sub">Chọn chế độ, số đối thủ và độ khó rồi chơi ngay — không cần mạng.</div></div></div>
+   <div class="grid4">
+    <div class="fld"><span>Chế độ chơi</span>${modeSeg}</div>
+    <div class="fld"><span>Số lượng máy</span><select id="nb-${m}" class="sel"><option value="1" ${nbVal===1?'selected':''}>1 máy</option><option value="2" ${nbVal===2?'selected':''}>2 máy</option><option value="3" ${nbVal===3?'selected':''}>3 máy</option></select></div>
+    <div class="fld"><span>Độ khó AI</span><select id="ailvl" class="sel">${aiOpts(localStorage.rkailevel||1)}</select></div>
+    <div class="fld"><span>Thời gian lượt</span><select id="tl2-${m}" class="sel">${tlOpts(0)}</select></div>
+   </div>
+   <button class="primary" data-a="bot" data-k="${m}">Bắt đầu đấu với Máy</button></div>`;
+  const createCard=`<div class="fcard">
+   <div class="fhead"><h2>Tạo phòng Online mới</h2><span style="font-size:12px;opacity:.7">● Đã kết nối</span></div>
+   <div class="fld"><span>Tên phòng</span><input id="rn" maxlength="32" placeholder="Bàn Rummikub" value="${esc(RN||'')}"></div>
+   <div class="grid2">
+    <div class="fld"><span>Chế độ</span>${modeSeg}</div>
+    <div class="fld"><span>Số người tối đa</span>${seg([[2,'2'],[3,'3'],[4,'4']],RP,'cap','three')}</div>
+   </div>
+   <div class="grid2">
+    <div class="fld"><span>Thời gian lượt</span><select id="tl3" class="sel">${tlOpts(0)}</select></div>
+    <div class="fld"><span>Hiển thị phòng</span><button class="toggle" data-a="pub">${PB?'🌐 Công khai':'🔒 Riêng tư'}</button></div>
+   </div>
+   <button class="primary" data-a="create" data-k="${m}">Tạo phòng chơi</button></div>`;
+  const joinCard=`<div class="fcard">
+   <div class="fhead"><h2>Tham gia phòng Online</h2><button class="btn g s" data-a="tab" data-k="${m}">Làm mới</button></div>
+   <div class="fld"><span>Vào bằng mã</span><div class="row"><input id="cd-${m}" maxlength="4" placeholder="Mã 4 ký tự" value="${esc(JC)}" style="text-transform:uppercase;letter-spacing:4px;flex:1;min-width:120px"><button class="btn" data-a="join" data-k="${m}">Vào phòng</button></div></div>
+   <div class="fld"><span>Phòng công khai đang mở</span><div id="openRooms-${m}" class="rooms" style="font-size:14px;opacity:.85">Đang tải danh sách phòng…</div></div></div>`;
+  return `<div class="hero-grid">
+   <div class="hero-copy"><h1>Xếp số tinh tế, xoay chuyển bàn chơi Rummikub.</h1>
+    <p>Trải nghiệm cả hai phiên bản <b>Truyền thống</b> và <b>Twist</b> với joker biến hóa. Luyện cùng máy hoặc tạo phòng chơi với bạn bè.</p>
+    <div class="row" style="margin:16px 0"><div class="seg two"><button data-a="sec" data-k="solo" class="${VS==='solo'?'on':''}">🤖 Đấu với Máy</button><button data-a="sec" data-k="online" class="${VS==='online'?'on':''}">🌐 Phòng Online</button></div><button class="btn g s" data-a="${m===2?'rulesT':'rules'}">📖 Xem luật chơi</button></div>
+    <label class="fld" style="max-width:320px"><span>Tên của bạn</span><input id="nm" maxlength="14" placeholder="VD: Minh" value="${esc(name)}"></label></div>
+   <div class="card showcase"><div><div class="lbl"><b>Truyền thống · 106 quân</b><span>2 joker chuẩn</span></div><div class="row" style="margin-top:10px">${showcase([9,22,35,104])}</div></div>
+    <div><div class="lbl"><b>Rummikub Twist · 112 quân</b><span>4 joker đặc biệt</span></div><div class="row" style="margin-top:10px">${showcase([29,105,106,107])}</div></div></div></div>
+  ${VS==='solo'?solo:`<div class="workspace">${createCard}${joinCard}</div>`}
+  <div style="text-align:center;max-width:1100px;margin:16px auto">${toast()}<p style="opacity:.55;font-size:13px">Phòng online tự xoá sau 30 phút không hoạt động.</p></div>`}
 function lobby(){const ids=Object.keys(R.p),host=R.h==me;
  return `<div class="top"><button class="btn g s" data-a="leave">← Rời phòng</button><div class="code" data-a="copy" style="cursor:pointer" title="Bấm để chép">${room}</div></div>
 <div class="card stack" style="text-align:center">${logo()}<h2>Phòng chờ</h2><p style="opacity:.8">Gửi mã phòng <b>${room}</b> cho bạn bè (tối đa 4 người).</p>
@@ -285,23 +356,28 @@ function target(el,x){if(!el)return null;const t=el.closest('.t[data-i]'),st=el.
  if(st)return {k:'set',ref:null,key:+st.querySelector('.t').dataset.i,el:st};
  if(rk)return {k:'rack',ref:null,el:rk};const bd=el.closest('.board');return bd?{k:'board',el:bd}:null}
 function drop(f){const tg=f.tg;if(!tg)return render();const mv=S.includes(f.id)&&S.length>1?S.slice():[f.id];
- if(tg.k=='rack'){if(mv.some(i=>!W.orig.includes(i)))return msg('Quân bài trên bàn không được lấy về giá');
-  rm(mv);RK=RK.filter(i=>!mv.includes(i));const p=tg.ref!=null&&!mv.includes(tg.ref)?RK.indexOf(tg.ref)+(tg.after?1:0):RK.length;
-  if(p<0)RK.push(...mv);else RK.splice(p,0,...mv);W.rack=W.rack.concat(mv)}
+ if(tg.k=='rack'){
+   const source=W?W.rack:(G&&G.h&&G.h[me]||[]);
+   if(mv.some(i=>!source.includes(i)))return msg('Chỉ xếp lại được quân trên giá của bạn');
+   const base=source.filter(i=>!mv.includes(i));
+   let p=tg.ref!=null&&!mv.includes(tg.ref)?base.indexOf(tg.ref)+(tg.after?1:0):base.length;if(p<0)p=base.length;
+   const next=[...base.slice(0,p),...mv,...base.slice(p)];
+   if(W){rm(mv);W.rack=next}else if(G&&G.h&&G.h[me])G.h[me]=next;
+   RK=next.slice()}
  else if(tg.k=='set'){const key=tg.ref!=null?tg.ref:tg.key,st=W.tb.find(q=>q.includes(key));if(!st)return render();const rest=st.filter(i=>!mv.includes(i));if(!rest.length)return render();
   let an,af;if(tg.ref!=null&&!mv.includes(tg.ref)){an=tg.ref;af=tg.after}else{an=rest[rest.length-1];af=true}
   rm(mv);const s2=W.tb.find(q=>q.includes(an));s2.splice(s2.indexOf(an)+(af?1:0),0,...mv);if(pts(s2))W.tb[W.tb.indexOf(s2)]=arr(s2)}
  else{rm(mv);W.tb.push(mv)}
  W.tb=W.tb.filter(q=>q.length);S=[];M='';render()}
 const hl=()=>{document.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));if(DG&&DG.tg)DG.tg.el.classList.add('drop')};
-document.addEventListener('pointerdown',e=>{audio();if(e.button||!myTurn()||!W)return;const t=e.target.closest('.t[data-i]');if(!t||!t.closest('.mine,.set'))return;DG={id:+t.dataset.i,x:e.clientX,y:e.clientY,on:0,el:t}});
+document.addEventListener('pointerdown',e=>{audio();if(e.button||!G)return;const t=e.target.closest('.t[data-i]');if(!t)return;const inRack=!!t.closest('.mine'),inSet=!!t.closest('.set');if(!inRack&&!(inSet&&myTurn()&&W))return;DG={id:+t.dataset.i,x:e.clientX,y:e.clientY,on:0,el:t}});
 document.addEventListener('pointermove',e=>{if(!DG)return;if(!DG.on){if(Math.hypot(e.clientX-DG.x,e.clientY-DG.y)<8)return;DG.on=1;const g=DG.el.cloneNode(true);g.classList.add('ghost');document.body.appendChild(g);DG.g=g;DG.el.style.opacity=.3}
  DG.g.style.left=e.clientX-20+'px';DG.g.style.top=e.clientY-28+'px';DG.tg=target(document.elementFromPoint(e.clientX,e.clientY),e.clientX);hl()});
 const endDrag=ok=>{const f=DG;if(!f)return;DG=null;if(!f.on)return;f.g.remove();hl();JD=Date.now();ok?drop(f):render()};
 document.addEventListener('pointerup',()=>endDrag(1));document.addEventListener('pointercancel',()=>endDrag(0));
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='ailvl')localStorage.rkailevel=e.target.value});
 document.addEventListener('click',e=>{audio();if(Date.now()-JD<250)return;const t=e.target.closest('.t[data-i]');
- if(t&&t.closest('.mine,.set')&&myTurn()){tog(+t.dataset.i);return}
+ if(t&&(t.closest('.mine')||(t.closest('.set')&&myTurn()))){tog(+t.dataset.i);return}
  const a=e.target.closest('[data-a]');if(a&&!['leaveRules'].includes(a.dataset.a))act(a.dataset.a,a.dataset.k)});
 let XV=-1,AC=null,ALARM='';
 function audio(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{AC=new C()}catch(e){return null}}if(AC.state==='suspended')AC.resume().catch(()=>{});return AC}
@@ -332,12 +408,12 @@ cleanup();if(room)enter(room);else render();
       if(!data){el.textContent='Không tải được danh sách phòng (kiểm tra Firebase).';return}
       const rooms=Object.keys(data).filter(c=>{
         const r=data[c];
-        return r && (Date.now()-(r.t||0))<TTL && r.s!=='play' && (r.mode||0)===m;
+        return r && (Date.now()-(r.t||0))<TTL && r.s!=='play' && r.pub!==false && (r.mode||0)===m;
       }).slice(0,20);
       if(!rooms.length){el.textContent='Chưa có phòng '+label+' nào đang chờ. Bấm “Tạo phòng” để bắt đầu nhé.';return}
       el.innerHTML=rooms.map(c=>{
         const r=data[c],n=Object.keys(r.p||{}).length;
-        return `<button class="btn g s" data-room="${esc(c)}" style="margin:4px 4px 0 0">${esc(c)} · ${esc(nameOf(r))} · ${n}/4</button>`;
+        return `<button class="btn g s" data-room="${esc(c)}" style="margin:4px 4px 0 0">${esc(c)} · ${esc(r.rn||nameOf(r))} · ${n}/${r.cap||4}</button>`;
       }).join('');
       el.querySelectorAll('[data-room]').forEach(b=>b.addEventListener('click',()=>{
         const nm=document.getElementById('nm');

@@ -21,7 +21,7 @@ Website tổ hợp board game tĩnh trên Firebase Hosting. Trang chủ là app 
 ├── meono/              # Mèo Nổ: bản build tĩnh độc lập + ảnh thật 13 lá, README riêng
 ├── src/assets/images/  # Ảnh không được bundle của trang chủ
 ├── sequence/index.html # Game Sequence (giữ nguyên mã nguồn cũ)
-├── rummikub/index.html # Game Rummikub (bản tĩnh cũ đã khôi phục)
+├── rummikub/index.html # Game Rummikub tĩnh (layout kiểu React, AI Dễ/Vừa/Khó, xếp khay tự do)
 ├── fotr/               # Game The Fellowship of the Ring (bản build tĩnh) + app/ (source React/Vite)
 ├── monopoly/           # Tour Việt Nam (bản build tĩnh) + app/ (source React/Vite)
 ├── legacy/index.html   # Trang redirect cho sequenceace.web.app
