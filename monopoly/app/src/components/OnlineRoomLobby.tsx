@@ -26,7 +26,7 @@ interface OnlineRoomLobbyProps {
   onSetSlotKind: (slotIndex: number, kind: 'AI' | 'OPEN') => void;
   onFillAiSlots: () => void;
   onSetStartingCash: (cash: number) => void;
-  onStartGame: () => void;
+  onStartGame: (randomStart: boolean) => void;
   onLeaveRoom: () => void;
 }
 
@@ -45,6 +45,7 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
 }) => {
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [randomStart, setRandomStart] = useState(true);
 
   const mySlot =
     room.yourSlotIndex !== null ? room.slots[room.yourSlotIndex] : null;
@@ -336,14 +337,20 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
           </div>
 
           <div className="mt-6 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
-            <p className="text-xs text-slate-400">
-              Cần tối thiểu 2 người chơi (Bạn bè hoặc AI) để bắt đầu ván đấu.
-            </p>
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+              <input
+                type="checkbox"
+                checked={randomStart}
+                onChange={(e) => setRandomStart(e.target.checked)}
+                className="w-4 h-4 accent-amber-500"
+              />
+              Chọn ngẫu nhiên người bắt đầu
+            </label>
             {room.isHost ? (
               <button
                 type="button"
                 disabled={activeCount < 2}
-                onClick={onStartGame}
+                onClick={() => onStartGame(randomStart)}
                 className={`px-6 py-3 rounded-xl font-bold text-sm transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 ${
                   activeCount >= 2
                     ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer shadow-lg shadow-amber-500/25'

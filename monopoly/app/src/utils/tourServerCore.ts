@@ -6,6 +6,16 @@ import { ClientWsMessage, GameActionPayload, RoomGameState, RoomPublicView, Room
 import { calculateBuyoutPrice, calculateMaxLiquidationCash, calculateRent, calculateSellValue, checkVictoryConditions, chooseAIFestivalTile, chooseAILevelToBuy, chooseAIWorldTourTile, formatMoney, getPlayerOwnedTiles, getTileById, shouldAIBuyout } from './gameLogic.ts';
 
 const ALLOWED_COLORS: PlayerColorKey[] = ['blue', 'red', 'emerald', 'purple'];
+
+/** Màu còn trống cho một ghế (không trùng màu người chơi đã chọn). */
+function pickFreeColor(room: InternalRoom, excludeSlotIndex: number): PlayerColorKey {
+  const used = new Set(
+    room.slots
+      .filter((s) => s.kind !== 'OPEN' && s.slotIndex !== excludeSlotIndex)
+      .map((s) => s.color)
+  );
+  return ALLOWED_COLORS.find((c) => !used.has(c)) ?? ALLOWED_COLORS[0];
+}
 const ALLOWED_CHAR_IDS = new Set(CHARACTERS.map((c) => c.id));
 const ALLOWED_STARTING_CASH = new Set([10000, 15000, 20000]);
 
@@ -1347,11 +1357,21 @@ function scheduleDisconnectFallbackIfNeeded(room: InternalRoom) {
   }, 25000);
 }
 
-function startRoomMatch(room: InternalRoom) {
+function startRoomMatch(room: InternalRoom, randomStart = true) {
   clearAiTimer(room);
   clearDisconnectTimer(room);
   const activeSlots = room.slots.filter((s) => s.kind !== 'OPEN');
   if (activeSlots.length < 2) return;
+
+  // Đảm bảo màu duy nhất trong ván (phòng cũ có thể đã để trùng màu).
+  const usedColors = new Set<PlayerColorKey>();
+  for (const slot of activeSlots) {
+    if (usedColors.has(slot.color)) {
+      const free = ALLOWED_COLORS.find((c) => !usedColors.has(c));
+      if (free) slot.color = free;
+    }
+    usedColors.add(slot.color);
+  }
 
   const players: Player[] = activeSlots.map((slot, idx) => {
     const char = getCharacterById(slot.characterId);
@@ -1390,10 +1410,13 @@ function startRoomMatch(room: InternalRoom) {
   room.chanceSeq = 0;
   room.chanceDeck = [];
   room.status = 'PLAYING';
+  const firstIdx = randomStart
+    ? Math.floor(Math.random() * players.length)
+    : 0;
   room.game = {
     players,
     ownership: {},
-    currentPlayerIndex: 0,
+    currentPlayerIndex: firstIdx,
     turnStep: 'WAIT_ROLL',
     dice: [1, 6],
     lastMove: null,
@@ -1403,7 +1426,7 @@ function startRoomMatch(room: InternalRoom) {
         id: 'init',
         text: `Phòng ${room.code} bắt đầu với ${players.length} người chơi (${formatMoney(
           room.startingCash
-        )}/người).`,
+        )}/người). Lượt đầu: ${players[firstIdx].name}${randomStart ? ' (ngẫu nhiên)' : ''}.`,
         tone: 'good',
       },
     ],
@@ -1998,7 +2021,14 @@ export function handleBrowserMessage(clientId: string, raw: string) {
           slot.characterId = msg.characterId;
         }
         if (msg.color && ALLOWED_COLORS.includes(msg.color)) {
-          slot.color = msg.color;
+          const duplicate = room.slots.some(
+            (s) => s.kind !== 'OPEN' && s.slotIndex !== slot.slotIndex && s.color === msg.color
+          );
+          if (duplicate) {
+            sendWs(ws, { type: 'ERROR', message: 'Màu này đã có người chọn.' });
+          } else {
+            slot.color = msg.color;
+          }
         }
         if (typeof msg.ready === 'boolean') slot.ready = msg.ready;
         broadcastRoom(room);
@@ -2017,6 +2047,7 @@ export function handleBrowserMessage(clientId: string, raw: string) {
           slot.kind = 'AI';
           slot.clientId = null;
           slot.characterId = char.id;
+          slot.color = pickFreeColor(room, slot.slotIndex);
           slot.name = `${char.name.split(' ').slice(-1)[0]} AI`;
           slot.ready = true;
           slot.connected = true;
@@ -2047,6 +2078,7 @@ export function handleBrowserMessage(clientId: string, raw: string) {
             slot.kind = 'AI';
             slot.clientId = null;
             slot.characterId = availChar.id;
+            slot.color = pickFreeColor(room, slot.slotIndex);
             slot.name = `${availChar.name.split(' ').slice(-1)[0]} AI`;
             slot.ready = true;
             slot.connected = true;
@@ -2079,7 +2111,7 @@ export function handleBrowserMessage(clientId: string, raw: string) {
           });
           return;
         }
-        startRoomMatch(room);
+        startRoomMatch(room, msg.randomStart ?? true);
         return;
       }
 

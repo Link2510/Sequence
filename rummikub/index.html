@@ -91,7 +91,7 @@ input:focus{border-color:var(--gold)}
 // ====== CẤU HÌNH ======  (đổi nếu Realtime Database của bạn có URL khác)
 const DB='https://sequence-23c7f-default-rtdb.asia-southeast1.firebasedatabase.app',B=DB+'/rummikub/rooms/';
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let me=localStorage.rkid||(localStorage.rkid=Math.random().toString(36).slice(2,10)),name=localStorage.rkname||'',room=localStorage.rkroom||'',V='home',R=null,G=null,W=null,S=[],M='',es=null,L=0,RK=[],RKk=null,DG=null,JD=0,LS='',HL=[],RT=0,HM=0,VS='solo',RP=4,PB=true,RN='',JC='';const TTL=30*60000;
+let me=localStorage.rkid||(localStorage.rkid=Math.random().toString(36).slice(2,10)),name=localStorage.rkname||'',room=localStorage.rkroom||'',V='home',R=null,G=null,W=null,S=[],M='',es=null,L=0,RK=[],RKk=null,DG=null,JD=0,LS='',HL=[],RT=0,HM=0,VS='solo',RP=4,PB=true,RS=true,RN='',JC='';const TTL=30*60000;
 // Đăng nhập ẩn danh: REST RTDB cần ?auth=<idToken> khi rules yêu cầu auth.
 const CFG={apiKey:"AIzaSyBL7SP3B4QL6kN4mdKJ_yMtXOXyKagrZ2I",authDomain:"sequence-23c7f.firebaseapp.com",databaseURL:DB,projectId:"sequence-23c7f",appId:"1:535984225423:web:53fd014176d3c3b59104fa"};
 const loadJS=src=>new Promise((ok,fail)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=fail;document.head.appendChild(s)});
@@ -161,7 +161,7 @@ function msg(t){M=t;render()}
 async function create(md){name=$('#nm').value.trim();if(!name)return msg('Nhập tên của bạn trước nhé');localStorage.rkname=name;md=+md||0;
  const c=Math.random().toString(36).slice(2,6).toUpperCase();
  const rn=($('#rn')?.value||'').trim().slice(0,32)||`Bàn của ${name}`;const tl=+(($('#tl3')||$('#tl2-'+md))?.value||0);
-  try{await api(c,'PUT',{h:me,s:'lobby',t:Date.now(),mode:md,rn,cap:RP,pub:PB,tl,p:{[me]:name}});cleanup();enter(c)}catch(e){msg('Không kết nối được máy chủ (kiểm tra Firebase)')}}
+  try{await api(c,'PUT',{h:me,s:'lobby',t:Date.now(),mode:md,rn,cap:RP,pub:PB,rs:RS,tl,p:{[me]:name}});cleanup();enter(c)}catch(e){msg('Không kết nối được máy chủ (kiểm tra Firebase)')}}
 async function join(md){name=$('#nm').value.trim();if(!name)return msg('Nhập tên của bạn trước nhé');localStorage.rkname=name;md=+md||0;
  const c=$(`#cd-${md}`).value.trim().toUpperCase();
  try{const r=await api(c);if(!r)return msg('Không tìm thấy phòng '+c);
@@ -181,14 +181,14 @@ function sortRack(mode){const playable=myTurn()&&W,src=playable?W.rack:(G&&G.h&&
  const sorted=src.slice().sort(cmp);if(playable)W.rack=sorted;else if(G&&G.h&&G.h[me])G.h[me]=sorted;RK=sorted.slice();if(G)RKk=G.k;render()}
 function leave(){if(es)es.close();if(!L&&R&&!R.g&&room){if(R.h==me)api(room,'DELETE');else api(room+'/p/'+me,'DELETE')}if(!L)localStorage.rkroom='';L=0;LS='';ALARM='';room='';R=G=W=null;S=[];V='home';render()}
 const shuf=a=>{const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r};
-function mkGame(ids,pv,tl,md){ids=shuf(ids);const d=shuf([...Array(md==2?112:106).keys()]);const h={};ids.forEach(i=>h[i]=d.splice(0,14));
+function mkGame(ids,pv,tl,md,rs=true){ids=shuf(ids);const d=shuf([...Array(md==2?112:106).keys()]);const h={};ids.forEach(i=>h[i]=d.splice(0,14));
  if(pv&&(pv.mode||0)!=(md||0))pv=null;const sc={};ids.forEach(i=>sc[i]=(pv&&pv.sc&&pv.sc[i])||0);
- return {o:ids,h,pool:d,tb:[],m:{},t:0,v:1,k:Date.now(),w:null,log:'Ván mới bắt đầu!',sc,r:(pv&&pv.r||0)+1,mode:md||0,tl:tl||0,dl:tl?Date.now()+tl*1000:0}}
-async function start(){const g=mkGame(Object.keys(R.p),G,R.tl,R.mode);HL=[];ALARM='';if(L){G=g;W=null;tick()}else await api(room,'PATCH',{g:JSON.stringify(g),s:'play',t:Date.now()})}
+ return {o:ids,h,pool:d,tb:[],m:{},t:(rs?Math.floor(Math.random()*ids.length):0),v:1,k:Date.now(),w:null,log:'Ván mới bắt đầu!',sc,r:(pv&&pv.r||0)+1,mode:md||0,tl:tl||0,dl:tl?Date.now()+tl*1000:0}}
+async function start(){const g=mkGame(Object.keys(R.p),G,R.tl,R.mode,R.rs!==false);HL=[];ALARM='';if(L){G=g;W=null;tick()}else await api(room,'PATCH',{g:JSON.stringify(g),s:'play',t:Date.now()})}
 function bot(md){name=$('#nm').value.trim();if(!name)return msg('Nhập tên của bạn trước nhé');localStorage.rkname=name;md=+md||0;
  const sel=document.getElementById('ailvl'),lvl=sel?+sel.value:+((localStorage.rkailevel||1)|0);localStorage.rkailevel=lvl;
  const ai=AI_LEVELS[lvl]||AI_LEVELS[1];
- if(es)es.close();L=1;G=null;room='MAY';V='game';M='';R={h:me,s:'play',mode:md,tl:+$('#tl2-'+md).value,aiLevel:lvl,p:{[me]:name}};
+ if(es)es.close();L=1;G=null;room='MAY';V='game';M='';R={h:me,s:'play',mode:md,tl:+$('#tl2-'+md).value,aiLevel:lvl,rs:RS,p:{[me]:name}};
  const nb=+$('#nb-'+md).value;for(let i=1;i<=nb;i++)R.p['b'+i]='🤖 '+ai.name+(nb>1?' '+i:'')+' · '+ai.label;
  start();if(G)G.aiLevel=lvl}
 function tick(){S=[];setup();render();if(L&&G&&!G.w&&G.o[G.t]!=me)setTimeout(botMove,500)}
@@ -248,7 +248,7 @@ const push=()=>{G.v++;if(L)tick();else api(room,'PATCH',{g:JSON.stringify(G),t:D
 /* ---------- thao tác ---------- */
 function rm(ids){W.rack=W.rack.filter(i=>!ids.includes(i));W.tb=W.tb.map(s=>s.filter(i=>!ids.includes(i)))}
 function act(a,x){M='';HL=[];
- if(a=='home'){V='home'}else if(a=='sec'||a=='cap'||a=='pub'||a=='tab'){RN=$('#rn')?.value||RN;JC=$('#cd-'+HM)?.value||JC;name=$('#nm')?.value||name;if(a=='sec')VS=x||'solo';if(a=='cap')RP=+x||4;if(a=='pub')PB=!PB;if(a=='tab')HM=+x||0;render();if(window.refreshRooms)window.refreshRooms();return}else if(a=='rules'){V='rules';RT=0}else if(a=='rulesT'){V='rules';RT=1}else if(a=='create')return create(x);else if(a=='bot')return bot(x);else if(a=='join')return join(x);else if(a=='leave')return leave();else if(a=='start')return start();
+ if(a=='home'){V='home'}else if(a=='sec'||a=='cap'||a=='pub'||a=='tab'){RN=$('#rn')?.value||RN;JC=$('#cd-'+HM)?.value||JC;name=$('#nm')?.value||name;if(a=='sec')VS=x||'solo';if(a=='cap')RP=+x||4;if(a=='pub')PB=!PB;if(a=='rs')RS=!RS;if(a=='tab')HM=+x||0;render();if(window.refreshRooms)window.refreshRooms();return}else if(a=='rules'){V='rules';RT=0}else if(a=='rulesT'){V='rules';RT=1}else if(a=='create')return create(x);else if(a=='bot')return bot(x);else if(a=='join')return join(x);else if(a=='leave')return leave();else if(a=='start')return start();
  else if(a=='copy'){navigator.clipboard&&navigator.clipboard.writeText(room);M='Đã chép mã phòng '+room}
  else if(a=='new'&&S.length){const s=S.slice();rm(s);W.tb.push(arr(s));W.tb=W.tb.filter(q=>q.length);S=[]}
  else if(a=='add'&&S.length){const s=S.slice(),n=+x;rm(s);W.tb[n].push(...s);W.tb=W.tb.filter(q=>q.length).map(arr);S=[]}
@@ -295,6 +295,7 @@ function home(){
     <div class="fld"><span>Độ khó AI</span><select id="ailvl" class="sel">${aiOpts(localStorage.rkailevel||1)}</select></div>
     <div class="fld"><span>Thời gian lượt</span><select id="tl2-${m}" class="sel">${tlOpts(0)}</select></div>
    </div>
+   <div class="grid2"><div class="fld"><span>Người bắt đầu</span><button class="toggle" data-a="rs">${RS?'🎲 Ngẫu nhiên':'① Cố định'}</button></div><div></div></div>
    <button class="primary" data-a="bot" data-k="${m}">Bắt đầu đấu với Máy</button></div>`;
   const createCard=`<div class="fcard">
    <div class="fhead"><h2>Tạo phòng Online mới</h2><span style="font-size:12px;opacity:.7">● Đã kết nối</span></div>
@@ -307,6 +308,7 @@ function home(){
     <div class="fld"><span>Thời gian lượt</span><select id="tl3" class="sel">${tlOpts(0)}</select></div>
     <div class="fld"><span>Hiển thị phòng</span><button class="toggle" data-a="pub">${PB?'🌐 Công khai':'🔒 Riêng tư'}</button></div>
    </div>
+   <div class="grid2"><div class="fld"><span>Người bắt đầu</span><button class="toggle" data-a="rs">${RS?'🎲 Ngẫu nhiên':'① Cố định'}</button></div><div></div></div>
    <button class="primary" data-a="create" data-k="${m}">Tạo phòng chơi</button></div>`;
   const joinCard=`<div class="fcard">
    <div class="fhead"><h2>Tham gia phòng Online</h2><button class="btn g s" data-a="tab" data-k="${m}">Làm mới</button></div>

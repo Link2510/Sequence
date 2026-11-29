@@ -126,6 +126,7 @@ export default function App() {
   const [onlineMovingPlayerId, setOnlineMovingPlayerId] = useState<number | null>(
     null
   );
+  const [onlineRolling, setOnlineRolling] = useState<boolean>(false);
   const wsRef = useRef<WebSocket | null>(null);
   const lastMoveSeqRef = useRef<number>(0);
   const seenOnlineTransferSeqRef = useRef<number>(0);
@@ -149,6 +150,7 @@ export default function App() {
 
   // Track active extra turn flag and deferred post-liquidation callback
   const extraTurnRef = useRef<boolean>(false);
+  const randomStartRef = useRef<boolean>(true);
   const sessionRef = useRef<number>(0);
   const pendingAfterPaidRef = useRef<
     | ((
@@ -394,6 +396,11 @@ export default function App() {
     let cancelled = false;
     const runAnim = async () => {
       const delay = fastModeRef.current ? 55 : 105;
+      // Lắc xúc xắc trước khi đi — bàn online trước đây truyền cứng isRolling=false.
+      setOnlineRolling(true);
+      await sleep(fastModeRef.current ? 140 : 300);
+      if (cancelled) return;
+      setOnlineRolling(false);
       setOnlineMovingPlayerId(move.playerId);
       let pos = move.from;
       const total = BOARD_TILES.length;
@@ -417,8 +424,18 @@ export default function App() {
     };
 
     runAnim();
+    const animatedId = move.playerId;
     return () => {
       cancelled = true;
+      setOnlineRolling(false);
+      // Nước đi mới tới trước khi hiệu ứng cũ xong: xoá vị trí tạm để không kẹt ô.
+      setOnlineMovingPlayerId((cur) => (cur === animatedId ? null : cur));
+      setOnlineAnimPositions((prev) => {
+        if (prev[animatedId] === undefined) return prev;
+        const copy = { ...prev };
+        delete copy[animatedId];
+        return copy;
+      });
     };
   }, [onlineRoom?.game?.lastMove]);
 
@@ -507,8 +524,9 @@ export default function App() {
   );
 
   const startGame = useCallback(
-    (slots: PlayerSlotConfig[], startingCash: number) => {
+    (slots: PlayerSlotConfig[], startingCash: number, randomStart = true) => {
       sessionRef.current += 1;
+      randomStartRef.current = randomStart;
       extraTurnRef.current = false;
       pendingAfterPaidRef.current = null;
 
@@ -535,8 +553,11 @@ export default function App() {
       setLastConfig({ slots, startingCash });
       commitPlayers(initialPlayers);
       commitOwnership({});
-      currentIdxRef.current = 0;
-      setCurrentPlayerIndex(0);
+      const firstIdx = randomStart
+        ? Math.floor(Math.random() * initialPlayers.length)
+        : 0;
+      currentIdxRef.current = firstIdx;
+      setCurrentPlayerIndex(firstIdx);
       commitTurnStep('WAIT_ROLL');
       setDice([1, 6]);
       setIsRolling(false);
@@ -551,7 +572,7 @@ export default function App() {
       setLogs([
         {
           id: 'init',
-          text: `Trận đấu bắt đầu với ${initialPlayers.length} người chơi (${formatMoney(startingCash)}/người).`,
+          text: `Trận đấu bắt đầu với ${initialPlayers.length} người chơi (${formatMoney(startingCash)}/người). Lượt đầu: ${initialPlayers[firstIdx].name}${randomStart ? ' (ngẫu nhiên)' : ''}.`,
           tone: 'good',
         },
       ]);
@@ -1980,11 +2001,12 @@ export default function App() {
             startingCash: cash,
           })
         }
-        onStartGame={() =>
+        onStartGame={(randomStart) =>
           sendWsMessage({
             type: 'START_ROOM_GAME',
             clientId,
             code: onlineRoom.code,
+            randomStart,
           })
         }
         onLeaveRoom={() => {
@@ -2155,7 +2177,7 @@ export default function App() {
                 ownership={game.ownership}
                 turnStep={onlineMovingPlayerId !== null ? 'MOVING' : game.turnStep}
                 dice={game.dice}
-                isRolling={false}
+                isRolling={onlineRolling}
                 movingPlayerId={onlineMovingPlayerId}
                 canControlTurn={isMyTurn}
                 logs={game.logs}
@@ -2271,6 +2293,7 @@ export default function App() {
                   type: 'START_ROOM_GAME',
                   clientId,
                   code: onlineRoom.code,
+                  randomStart: randomStartRef.current,
                 });
               }
             }}
@@ -2429,7 +2452,8 @@ export default function App() {
 
             <button
               onClick={() =>
-                lastConfig && startGame(lastConfig.slots, lastConfig.startingCash)
+                lastConfig &&
+                startGame(lastConfig.slots, lastConfig.startingCash, randomStartRef.current)
               }
               className="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 bg-white/5 border border-white/10 text-slate-300 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
@@ -2594,7 +2618,7 @@ export default function App() {
           players={players}
           ownership={ownership}
           onPlayAgain={() =>
-            startGame(lastConfig.slots, lastConfig.startingCash)
+            startGame(lastConfig.slots, lastConfig.startingCash, randomStartRef.current)
           }
           onBackToLobby={() => {
             sessionRef.current += 1;

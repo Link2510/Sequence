@@ -68,7 +68,7 @@ export type ClientWsMessage =
   | { type: 'SET_SLOT_KIND'; clientId: string; code: string; slotIndex: number; kind: 'AI' | 'OPEN' }
   | { type: 'FILL_AI_SLOTS'; clientId: string; code: string }
   | { type: 'SET_STARTING_CASH'; clientId: string; code: string; startingCash: number }
-  | { type: 'START_ROOM_GAME'; clientId: string; code: string }
+  | { type: 'START_ROOM_GAME'; clientId: string; code: string; randomStart?: boolean }
   | { type: 'RETURN_TO_WAITING'; clientId: string; code: string }
   | { type: 'GAME_ACTION'; clientId: string; code: string; action: GameActionPayload };
 

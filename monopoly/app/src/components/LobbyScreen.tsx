@@ -19,7 +19,7 @@ interface LobbyScreenProps {
   wsConnected: boolean;
   wsStatus: 'checking' | 'ready' | 'unavailable';
   wsError: string | null;
-  onStartLocalGame: (slots: PlayerSlotConfig[], startingCash: number) => void;
+  onStartLocalGame: (slots: PlayerSlotConfig[], startingCash: number, randomStart: boolean) => void;
   onCreateOnlineRoom: (
     playerName: string,
     characterId: string,
@@ -56,6 +56,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   // Local mode state
   const [playerCount, setPlayerCount] = useState<number>(4);
   const [startingCash, setStartingCash] = useState<number>(15000);
+  const [randomStart, setRandomStart] = useState<boolean>(true);
   const [slots, setSlots] = useState<PlayerSlotConfig[]>(DEFAULT_SLOTS);
   const [focusedSlotIndex, setFocusedSlotIndex] = useState<number>(0);
 
@@ -120,7 +121,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           </div>
 
           <button
-            onClick={() => onStartLocalGame(activeSlots, startingCash)}
+            onClick={() => onStartLocalGame(activeSlots, startingCash, randomStart)}
             className="px-5 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer shadow-lg shadow-amber-500/20"
           >
             <Play className="w-4 h-4 fill-current" />
@@ -335,11 +336,17 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               </div>
 
               <div className="mt-6 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
-                <p className="text-xs text-slate-400">
-                  Mẹo: Nhấn vào từng dòng người chơi rồi chọn nhân vật ở khung bên phải.
-                </p>
+                <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={randomStart}
+                    onChange={(e) => setRandomStart(e.target.checked)}
+                    className="w-4 h-4 accent-amber-500"
+                  />
+                  Chọn ngẫu nhiên người bắt đầu
+                </label>
                 <button
-                  onClick={() => onStartLocalGame(activeSlots, startingCash)}
+                  onClick={() => onStartLocalGame(activeSlots, startingCash, randomStart)}
                   className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer shadow-lg shadow-amber-500/25"
                 >
                   <Play className="w-4 h-4 fill-current" />
