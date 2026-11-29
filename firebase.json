@@ -12,7 +12,7 @@
         "**/node_modules/**",
         "fotr/app/**",
         "monopoly/app/**",
-        "src/assets/images/**",
+        "homepage/**",
         "legacy/**",
         "README.md",
         "**/README.md",

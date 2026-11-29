@@ -19,7 +19,7 @@ Website tổ hợp board game tĩnh trên Firebase Hosting. Trang chủ là app 
 ├── index.html          # Trang chủ mới (React/Vite), 5 thẻ đều là link sang game riêng
 ├── assets/             # Bundle + 6 ảnh JPG hashed của trang chủ (copy toàn bộ dist/assets/)
 ├── meono/              # Mèo Nổ: bản build tĩnh độc lập + ảnh thật 13 lá, README riêng
-├── src/assets/images/  # Ảnh không được bundle của trang chủ
+├── homepage/           # SOURCE trang chủ React/Vite (đã đưa vào repo, không deploy)
 ├── sequence/index.html # Game Sequence (giữ nguyên mã nguồn cũ)
 ├── rummikub/index.html # Game Rummikub tĩnh (layout kiểu React, AI Dễ/Vừa/Khó, xếp khay tự do)
 ├── fotr/               # Game The Fellowship of the Ring (bản build tĩnh) + app/ (source React/Vite)
@@ -33,7 +33,7 @@ Website tổ hợp board game tĩnh trên Firebase Hosting. Trang chủ là app 
 └── .github/workflows/  # Auto deploy khi push main / preview khi có PR
 ```
 
-Sequence và Rummikub là file `index.html` đơn. Fellowship và Tour là app React/Vite (`fotr/app/`, `monopoly/app/`). Mèo Nổ là app React/Vite build riêng từ source ngoài repo `G:\AI\web\mèo-nổ-—-exploding-kittens` (browser port của engine + transport RTDB, xem `meono/README.md`). Trang chủ mới được build từ source ngoài repo `G:\AI\web\Trang-chủ` (`base:'./'`, 2 entry `index.html` + `meono.html`), copy ngược ra root repo. Danh sách 5 game nằm ở `src/boardgameace/boardGames.ts` (và bản mirror `src/data/boardGames.ts`); mọi thẻ đều dùng `<a href>` với `relativeUrl`/`absoluteUrl`, không còn nút “Chơi Ngay” nhúng trong trang chủ. Khi thêm game mới: tạo thư mục riêng có `index.html`, rồi thêm phần tử vào `BOARD_GAMES` với `relativeUrl:"./game-moi/"` + `absoluteUrl:"https://boardgameace.web.app/game-moi/"`. Lưu ý `resolveGameUrl()` chỉ dùng path tương đối khi hostname là `boardgameace.web.app`; trên `boardgameace.firebaseapp.com` nó dùng URL tuyệt đối.
+Sequence và Rummikub là file `index.html` đơn. Fellowship và Tour là app React/Vite (`fotr/app/`, `monopoly/app/`). Mèo Nổ là app React/Vite build riêng từ source ngoài repo `G:\AI\web\mèo-nổ-—-exploding-kittens` (browser port của engine + transport RTDB, xem `meono/README.md`). Trang chủ được build từ `homepage/` trong repo (`cd homepage && npm run build`, `base:'./'`, 2 entry `index.html` + `meono.html`); chỉ copy `dist/index.html` và `dist/assets/` ra root repo, **không** copy `dist/src/assets` hay `meono.html`. Source gốc ngoài repo: `G:\AI\web\Trang-chủ`. Thư mục `src/assets/images/` cũ (ảnh rời) đã xoá. Danh sách 5 game nằm ở `homepage/src/boardgameace/boardGames.ts` (và bản mirror `homepage/src/data/boardGames.ts`); mọi thẻ đều dùng `<a href>` với `relativeUrl`/`absoluteUrl`, không còn nút “Chơi Ngay” nhúng trong trang chủ. Khi thêm game mới: tạo thư mục riêng có `index.html`, rồi thêm phần tử vào `BOARD_GAMES` với `relativeUrl:"./game-moi/"` + `absoluteUrl:"https://boardgameace.web.app/game-moi/"`. Lưu ý `resolveGameUrl()` chỉ dùng path tương đối khi hostname là `boardgameace.web.app`; trên `boardgameace.firebaseapp.com` nó dùng URL tuyệt đối.
 
 ## Triển khai
 
