@@ -100,8 +100,9 @@ const authReady=(async()=>{try{
  await loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
  await loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
  if(!firebase.apps.length)firebase.initializeApp(CFG);
- const a=firebase.auth();if(!a.currentUser)await a.signInAnonymously();
+ const a=firebase.auth();await a.signInAnonymously();
  authToken=await a.currentUser.getIdToken();
+ a.onAuthStateChanged(async u=>{authToken=u?await u.getIdToken():''});
 }catch(e){console.warn('Firebase auth unavailable',e)}})();
 const authQ=()=>authToken?('?auth='+encodeURIComponent(authToken)):'';
 const api=async(p,m='GET',b)=>{await authReady;const r=await fetch(B+p+'.json'+authQ(),{method:m,body:b===undefined?undefined:JSON.stringify(b)});return r.json()};

@@ -133,7 +133,7 @@ import{getDatabase,ref,onValue,runTransaction,query,orderByChild,limitToLast,end
 import{getAuth,signInAnonymously}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 const app=initializeApp({apiKey:"AIzaSyBL7SP3B4QL6kN4mdKJ_yMtXOXyKagrZ2I",authDomain:"sequence-23c7f.firebaseapp.com",databaseURL:"https://sequence-23c7f-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"sequence-23c7f",storageBucket:"sequence-23c7f.firebasestorage.app",messagingSenderId:"535984225423",appId:"1:535984225423:web:53fd014176d3c3b59104fa"});
 const auth=getAuth(app);
-if(!auth.currentUser)await signInAnonymously(auth);
+await signInAnonymously(auth); // trả lại cùng user nếu đã đăng nhập
 const db=getDatabase(app);
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const STALE=30*60*1000;let off=0;onValue(ref(db,".info/serverTimeOffset"),s=>{off=s.val()||0});const now=()=>Date.now()+off;

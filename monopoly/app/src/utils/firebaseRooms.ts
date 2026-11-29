@@ -62,8 +62,18 @@ function initialize(): Promise<boolean> {
       // Định danh = uid đăng nhập ẩn danh. Luật RTDB chỉ cho ghi intent có
       // clientId trùng uid, nên không thể giả danh người chơi khác.
       const auth = w.firebase.auth();
-      if (!auth.currentUser) await auth.signInAnonymously();
+      await auth.signInAnonymously(); // web trả lại cùng user nếu đã đăng nhập
       myClientId = auth.currentUser.uid;
+      // Auto clean-up có thể xoá uid sau 30 ngày → Signs lại khi auth mất.
+      auth.onAuthStateChanged((user: any) => {
+        if (!user) {
+          void auth.signInAnonymously().then((r: any) => {
+            myClientId = r.user.uid;
+          }).catch(() => {});
+        } else {
+          myClientId = user.uid;
+        }
+      });
       setEmitFn((clientId: string, msg: ServerWsMessage) => {
         db.ref(`${ROOT}/views/${clientId}`).set({ ...msg, updatedAt: Date.now() });
       });

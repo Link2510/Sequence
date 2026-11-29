@@ -1,5 +1,5 @@
 import { FirebaseApp, getApps, initializeApp } from 'firebase/app';
-import { Auth, getAuth, signInAnonymously } from 'firebase/auth';
+import { Auth, getAuth, onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import { Firestore, getFirestore } from 'firebase/firestore';
 
 export interface FirebaseSparkConfig {
@@ -87,7 +87,11 @@ export function getAuthIdentity(): Promise<string> {
       const db = getFirestoreDb();
       if (!db) return '';
       const auth: Auth = getAuth(cachedApp!);
-      if (!auth.currentUser) await signInAnonymously(auth);
+      await signInAnonymously(auth); // web trả lại cùng user nếu đã đăng nhập
+      // Auto clean-up xoá uid sau 30 ngày → tự signs lại nếu phiên mất.
+      onAuthStateChanged(auth, (user) => {
+        if (!user) void signInAnonymously(auth).catch(() => {});
+      });
       return auth.currentUser?.uid ?? '';
     })();
   }
