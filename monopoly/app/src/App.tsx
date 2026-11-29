@@ -144,6 +144,11 @@ export default function App() {
   >({});
   const [onlineChanceNotice, setOnlineChanceNotice] =
     useState<ChanceNoticeEvent | null>(null);
+  const [startIntro, setStartIntro] = useState<{
+    names: string[];
+    step: number;
+    winner: number;
+  } | null>(null);
 
   const transferSeqRef = useRef<number>(0);
   const chanceSeqRef = useRef<number>(0);
@@ -151,6 +156,7 @@ export default function App() {
   // Track active extra turn flag and deferred post-liquidation callback
   const extraTurnRef = useRef<boolean>(false);
   const randomStartRef = useRef<boolean>(true);
+  const prevOnlineStatusRef = useRef<string>('');
   const sessionRef = useRef<number>(0);
   const pendingAfterPaidRef = useRef<
     | ((
@@ -300,6 +306,23 @@ export default function App() {
     },
     []
   );
+
+  // Hiệu ứng quay chọn người đi đầu khi bật chế độ ngẫu nhiên.
+  const playStartIntro = useCallback((names: string[], winner: number) => {
+    if (names.length === 0) return;
+    setStartIntro({ names, step: 0, winner });
+    const started = Date.now();
+    const tick = setInterval(() => {
+      setStartIntro((prev) =>
+        prev ? { ...prev, step: (prev.step + 1) % prev.names.length } : prev
+      );
+      if (Date.now() - started > 1150) {
+        clearInterval(tick);
+        setStartIntro((prev) => (prev ? { ...prev, step: winner } : prev));
+        setTimeout(() => setStartIntro(null), 500);
+      }
+    }, 90);
+  }, []);
 
   const sendWsMessage = useCallback((msg: ClientWsMessage) => {
     const raw = JSON.stringify(msg);
@@ -507,11 +530,30 @@ export default function App() {
     if (!ev || ev.seq <= seenOnlineChanceSeqRef.current) return;
     seenOnlineChanceSeqRef.current = ev.seq;
     setOnlineChanceNotice(ev);
-    const timer = setTimeout(() => {
+    // Không clear timer ở đây: lastChanceEvent có thể bị broadcast kế tiếp làm
+    // undefined → cleanup huỷ timer → banner dính lại vĩnh viễn.
+    setTimeout(() => {
       setOnlineChanceNotice((prev) => (prev?.id === ev.id ? null : prev));
     }, 4000);
-    return () => clearTimeout(timer);
   }, [onlineRoom?.game?.lastChanceEvent]);
+
+  // Phòng online: phát hiệu ứng quay chọn người đi đầu khi ván vừa bắt đầu.
+  useEffect(() => {
+    const status = onlineRoom?.status ?? '';
+    const game = onlineRoom?.game;
+    if (
+      prevOnlineStatusRef.current === 'WAITING' &&
+      status === 'PLAYING' &&
+      game &&
+      game.logs.some((l) => l.text.includes('(ngẫu nhiên)'))
+    ) {
+      playStartIntro(
+        game.players.map((p) => p.name),
+        game.currentPlayerIndex
+      );
+    }
+    prevOnlineStatusRef.current = status;
+  }, [onlineRoom?.status, onlineRoom?.game, playStartIntro]);
 
   const addLog = useCallback(
     (text: string, tone: LogEntry['tone'] = 'neutral') => {
@@ -558,6 +600,12 @@ export default function App() {
         : 0;
       currentIdxRef.current = firstIdx;
       setCurrentPlayerIndex(firstIdx);
+      if (randomStart) {
+        playStartIntro(
+          slots.map((s) => s.name.trim() || 'Người chơi'),
+          firstIdx
+        );
+      }
       commitTurnStep('WAIT_ROLL');
       setDice([1, 6]);
       setIsRolling(false);
@@ -578,7 +626,7 @@ export default function App() {
       ]);
       setPhase('PLAYING');
     },
-    [commitOwnership, commitPendingModal, commitPlayers, commitTurnStep]
+    [commitOwnership, commitPendingModal, commitPlayers, commitTurnStep, playStartIntro]
   );
 
   const evaluateVictory = useCallback(
@@ -2607,6 +2655,31 @@ export default function App() {
             >
               Đã Hiểu
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Quay chọn người đi đầu (chế độ ngẫu nhiên) */}
+      {startIntro && (
+        <div className="pointer-events-none fixed inset-0 z-[90] flex flex-col items-center justify-center bg-[#04120F]/85 backdrop-blur-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.3em] text-amber-300 mb-4">
+            Đang chọn người đi đầu...
+          </p>
+          <div
+            key={startIntro.step}
+            className="animate-notice-pop font-display text-3xl sm:text-5xl font-extrabold text-white drop-shadow-lg"
+          >
+            {startIntro.names[startIntro.step]}
+          </div>
+          <div className="mt-6 flex gap-2">
+            {startIntro.names.map((n, i) => (
+              <span
+                key={i}
+                className={`w-2.5 h-2.5 rounded-full ${
+                  i === startIntro.step ? 'bg-amber-400' : 'bg-white/20'
+                }`}
+              />
+            ))}
           </div>
         </div>
       )}
