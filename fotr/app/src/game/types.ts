@@ -50,7 +50,6 @@ export interface CharacterDef {
 
 export interface ChapterCharacterRule {
   characterId: CharacterId;
-  required: boolean;
   goalLabel: string;
   goalDescription: string;
   setupPower?: string;

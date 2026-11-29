@@ -19,6 +19,12 @@
     },
     "lotr-fotr-rooms": {
       "tour-rooms": {
+        "state": {
+          "$room": {
+            ".read": "auth != null",
+            ".write": "auth != null"
+          }
+        },
         "views": {
           ".indexOn": ["updatedAt"],
           "$uid": {
@@ -35,6 +41,12 @@
         }
       },
       "meono-rooms": {
+        "state": {
+          "$room": {
+            ".read": "auth != null",
+            ".write": "auth != null"
+          }
+        },
         "views": {
           ".indexOn": ["updatedAt"],
           "$uid": {

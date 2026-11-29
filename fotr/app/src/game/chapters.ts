@@ -201,27 +201,23 @@ export const CHAPTERS: ChapterDef[] = [
     characters: [
       {
         characterId: 'frodo',
-        required: true,
         goalLabel: 'Thắng ít nhất 2 lá Nhẫn',
         goalDescription: 'Thu thập tối thiểu 2 lá bài chất Nhẫn trong các trick bạn thắng.',
         setupPower: 'Nhận 1 lá từ Gandalf và đưa lại 1 lá làm Lá Thất Lạc mới.',
       },
       {
         characterId: 'gandalf',
-        required: true,
         goalLabel: 'Thắng ít nhất 1 trick',
         goalDescription: 'Giành chiến thắng tối thiểu 1 trick bất kỳ trong ván.',
         setupPower: 'Lấy Lá Bài Thất Lạc vào tay rồi trao đổi 1 lá với Frodo.',
       },
       {
         characterId: 'bilbo',
-        required: true,
         goalLabel: 'Thắng đúng 3 trick',
         goalDescription: 'Kết thúc ván với chính xác 3 trick để bữa tiệc trọn vẹn.',
       },
       {
         characterId: 'pippin',
-        required: false,
         goalLabel: 'Thắng 0 trick',
         goalDescription: 'Không để bản thân thắng bất kỳ trick nào suốt cả 9 lượt.',
       },
@@ -241,25 +237,21 @@ export const CHAPTERS: ChapterDef[] = [
     characters: [
       {
         characterId: 'frodo',
-        required: true,
         goalLabel: 'Thắng ít nhất 2 lá Nhẫn',
         goalDescription: 'Thu thập tối thiểu 2 lá chất Nhẫn để giữ Nhẫn an toàn.',
       },
       {
         characterId: 'samwise',
-        required: true,
         goalLabel: 'Thắng lá Đồi Cỏ trùng Ma Nhẫn',
         goalDescription: 'Kết thúc ván với lá Đồi Cỏ mang đúng con số của thẻ Ma Nhẫn.',
       },
       {
         characterId: 'merry',
-        required: true,
         goalLabel: 'Thắng 1 hoặc 2 trick',
         goalDescription: 'Chỉ được thắng đúng 1 hoặc 2 trick, không được 0 hay 3+.',
       },
       {
         characterId: 'pippin',
-        required: false,
         goalLabel: 'Thắng 0 trick',
         goalDescription: 'Giữ mình kín đáo, không ăn bất kỳ trick nào.',
       },
@@ -277,25 +269,21 @@ export const CHAPTERS: ChapterDef[] = [
     characters: [
       {
         characterId: 'frodo',
-        required: true,
         goalLabel: 'Thắng >= 2 trick & >= 1 lá Nhẫn',
         goalDescription: 'Thắng tối thiểu 2 trick và thu thập ít nhất 1 lá Nhẫn.',
       },
       {
         characterId: 'samwise',
-        required: true,
         goalLabel: 'Thắng lá Rừng Thẳm >= 5',
         goalDescription: 'Ăn được ít nhất 1 lá chất Rừng Thẳm có giá trị từ 5 trở lên.',
       },
       {
         characterId: 'merry',
-        required: true,
         goalLabel: 'Thắng >= 1 trick & ít hơn Frodo',
         goalDescription: 'Phải thắng ít nhất 1 trick nhưng tổng số trick nhỏ hơn Frodo.',
       },
       {
         characterId: 'pippin',
-        required: true,
         goalLabel: 'Thắng đúng 1 trick',
         goalDescription: 'Pippin cần thắng chính xác 1 trick để tìm đường.',
       },
@@ -313,25 +301,21 @@ export const CHAPTERS: ChapterDef[] = [
     characters: [
       {
         characterId: 'frodo',
-        required: true,
         goalLabel: 'Thắng ít nhất 2 lá Nhẫn',
         goalDescription: 'Thu thập tối thiểu 2 lá chất Nhẫn.',
       },
       {
         characterId: 'tom_bombadil',
-        required: true,
         goalLabel: 'Thắng >= 2 Rừng Thẳm & 0 Bóng Tối',
         goalDescription: 'Thu phục ít nhất 2 lá Rừng Thẳm và không thắng lá Bóng Tối nào.',
       },
       {
         characterId: 'samwise',
-        required: true,
         goalLabel: 'Thắng >= 2 trick',
         goalDescription: 'Giành ít nhất 2 trick để kéo đồng đội khỏi rễ cây.',
       },
       {
         characterId: 'pippin',
-        required: false,
         goalLabel: 'Thắng 0 trick',
         goalDescription: 'Tránh gây tiếng động — giữ đúng 0 trick.',
       },
@@ -349,25 +333,21 @@ export const CHAPTERS: ChapterDef[] = [
     characters: [
       {
         characterId: 'frodo',
-        required: true,
         goalLabel: 'Thắng đúng 1 lá Nhẫn',
         goalDescription: 'Chỉ thu thập chính xác 1 lá Nhẫn trong suốt ván.',
       },
       {
         characterId: 'tom_bombadil',
-        required: true,
         goalLabel: 'Thắng >= 1 lá Nhẫn & >= 2 trick',
         goalDescription: 'Tom Bombadil cầm Nhẫn không hề hấn — thắng >= 1 lá Nhẫn và >= 2 trick.',
       },
       {
         characterId: 'goldberry',
-        required: true,
         goalLabel: 'Thắng đúng 2 trick & 0 Bóng Tối',
         goalDescription: 'Ăn chính xác 2 trick và tuyệt đối không dính lá Bóng Tối.',
       },
       {
         characterId: 'merry',
-        required: false,
         goalLabel: 'Thắng >= 1 lá Núi Đá',
         goalDescription: 'Ăn ít nhất 1 lá chất Núi Đá.',
       },
@@ -386,25 +366,21 @@ export const CHAPTERS: ChapterDef[] = [
     characters: [
       {
         characterId: 'frodo',
-        required: true,
         goalLabel: 'Thắng >= 2 trick & >= 1 lá Nhẫn',
         goalDescription: 'Thắng tối thiểu 2 trick và ít nhất 1 lá Nhẫn.',
       },
       {
         characterId: 'samwise',
-        required: true,
         goalLabel: 'Thắng lá Đồi Cỏ trùng Ma Nhẫn',
         goalDescription: 'Giành được đúng lá Đồi Cỏ mang con số trên thẻ Ma Nhẫn.',
       },
       {
         characterId: 'merry',
-        required: true,
         goalLabel: 'Thắng >= 2 lá Bóng Tối',
         goalDescription: 'Chủ động đón nhận ít nhất 2 lá Bóng Tối.',
       },
       {
         characterId: 'pippin',
-        required: false,
         goalLabel: 'Thắng đúng 1 trick',
         goalDescription: 'Chỉ ăn duy nhất 1 trick.',
       },
@@ -422,25 +398,21 @@ export const CHAPTERS: ChapterDef[] = [
     characters: [
       {
         characterId: 'frodo',
-        required: true,
         goalLabel: 'Thắng đúng 1 lá Nhẫn',
         goalDescription: 'Ăn chính xác 1 lá chất Nhẫn — không nhiều hơn, không ít hơn.',
       },
       {
         characterId: 'aragorn',
-        required: true,
         goalLabel: 'Thắng >= 2 lá Bóng Tối & >= 2 trick',
         goalDescription: 'Đánh chặn ít nhất 2 lá Bóng Tối và thắng tối thiểu 2 trick.',
       },
       {
         characterId: 'samwise',
-        required: true,
         goalLabel: 'Thắng trick >= Frodo',
         goalDescription: 'Che chở Frodo bằng cách thắng số trick bằng hoặc nhiều hơn Frodo.',
       },
       {
         characterId: 'merry',
-        required: false,
         goalLabel: 'Thắng đúng 2 trick',
         goalDescription: 'Giữ nhịp hoàn hảo với chính xác 2 trick thắng.',
       },
@@ -459,26 +431,22 @@ export const CHAPTERS: ChapterDef[] = [
     characters: [
       {
         characterId: 'frodo',
-        required: true,
         goalLabel: 'Thắng >= 2 lá Nhẫn & >= 2 trick',
         goalDescription: 'Thu phục ít nhất 2 lá Nhẫn và thắng ít nhất 2 trick.',
       },
       {
         characterId: 'aragorn',
-        required: true,
         goalLabel: 'Thắng >= 3 lá Bóng Tối',
         goalDescription: 'Hấp thụ ít nhất 3 lá chất Bóng Tối để đẩy lùi Ma Nhẫn.',
       },
       {
         characterId: 'gandalf',
-        required: true,
         goalLabel: 'Thắng >= 2 trick',
         goalDescription: 'Giành ít nhất 2 trick sau khi trao đổi Lá Thất Lạc.',
         setupPower: 'Lấy Lá Bài Thất Lạc vào tay rồi trao đổi 1 lá với Frodo.',
       },
       {
         characterId: 'pippin',
-        required: false,
         goalLabel: 'Thắng đúng 1 trick',
         goalDescription: 'Chỉ ăn duy nhất 1 trick trong trận đánh đêm.',
       },
@@ -496,25 +464,21 @@ export const CHAPTERS: ChapterDef[] = [
     characters: [
       {
         characterId: 'frodo',
-        required: true,
         goalLabel: 'Thắng >= 2 lá Nhẫn',
         goalDescription: 'Giữ tối thiểu 2 lá Nhẫn qua sông an toàn.',
       },
       {
         characterId: 'glorfindel',
-        required: true,
         goalLabel: 'Thắng >= 3 trick & >= 2 Đồi Cỏ',
         goalDescription: 'Chủ động thắng ít nhất 3 trick và 2 lá Đồi Cỏ.',
       },
       {
         characterId: 'aragorn',
-        required: true,
         goalLabel: 'Thắng >= 2 lá Bóng Tối',
         goalDescription: 'Chặn hậu ít nhất 2 lá Bóng Tối.',
       },
       {
         characterId: 'samwise',
-        required: false,
         goalLabel: 'Thắng đúng 1 hoặc 2 trick',
         goalDescription: 'Giữ từ 1 đến 2 trick bảo vệ hậu phương.',
       },
@@ -533,26 +497,22 @@ export const CHAPTERS: ChapterDef[] = [
     characters: [
       {
         characterId: 'frodo',
-        required: true,
         goalLabel: 'Thắng >= 2 lá Nhẫn',
         goalDescription: 'Giữ tối thiểu 2 lá chất Nhẫn.',
       },
       {
         characterId: 'elrond',
-        required: true,
         goalLabel: 'Thắng >= 2 Rừng & >= 2 Núi',
         goalDescription: 'Cân bằng sức mạnh Tiên tộc: ăn >= 2 Rừng Thẳm và >= 2 Núi Đá.',
       },
       {
         characterId: 'gandalf',
-        required: true,
         goalLabel: 'Thắng đúng 2 trick',
         goalDescription: 'Thắng chính xác 2 trick để mở đường thảo luận.',
         setupPower: 'Lấy Lá Bài Thất Lạc vào tay rồi trao đổi 1 lá với Frodo.',
       },
       {
         characterId: 'bilbo',
-        required: false,
         goalLabel: 'Thắng 0 hoặc 1 trick',
         goalDescription: 'Bilbo nghỉ ngơi tại Rivendell, ăn tối đa 1 trick.',
       },
@@ -570,25 +530,21 @@ export const CHAPTERS: ChapterDef[] = [
     characters: [
       {
         characterId: 'frodo',
-        required: true,
         goalLabel: 'Thắng ít nhất 2 lá Nhẫn',
         goalDescription: 'Đảm nhận gánh nặng với tối thiểu 2 lá Nhẫn.',
       },
       {
         characterId: 'legolas',
-        required: true,
         goalLabel: 'Thắng >= 3 lá Rừng Thẳm',
         goalDescription: 'Thu thập ít nhất 3 lá bài chất Rừng Thẳm.',
       },
       {
         characterId: 'gimli',
-        required: true,
         goalLabel: 'Thắng >= 3 lá Núi Đá',
         goalDescription: 'Thu thập ít nhất 3 lá bài chất Núi Đá.',
       },
       {
         characterId: 'boromir',
-        required: true,
         goalLabel: 'Nhiều trick nhất & >= 1 lá Nhẫn',
         goalDescription: 'Thắng nhiều trick hơn từng người còn lại và có ít nhất 1 lá Nhẫn.',
       },
@@ -606,25 +562,21 @@ export const CHAPTERS: ChapterDef[] = [
     characters: [
       {
         characterId: 'frodo',
-        required: true,
         goalLabel: 'Thắng >= 2 lá Nhẫn',
         goalDescription: 'Giữ tối thiểu 2 lá Nhẫn trong bão tuyết.',
       },
       {
         characterId: 'aragorn',
-        required: true,
         goalLabel: 'Thắng >= 3 trick & >= 1 Bóng Tối',
         goalDescription: 'Mở đường xuyên tuyết với >= 3 trick và >= 1 Bóng Tối.',
       },
       {
         characterId: 'gimli',
-        required: true,
         goalLabel: 'Thắng >= 2 Núi Đá & >= 2 trick',
         goalDescription: 'Thắng tối thiểu 2 lá Núi Đá và 2 trick.',
       },
       {
         characterId: 'pippin',
-        required: false,
         goalLabel: 'Thắng 0 trick',
         goalDescription: 'Không để tuyết lở vì sai sót — giữ đúng 0 trick.',
       },
@@ -643,26 +595,22 @@ export const CHAPTERS: ChapterDef[] = [
     characters: [
       {
         characterId: 'frodo',
-        required: true,
         goalLabel: 'Thắng >= 2 lá Nhẫn',
         goalDescription: 'Thu phục tối thiểu 2 lá Nhẫn.',
       },
       {
         characterId: 'gandalf',
-        required: true,
         goalLabel: 'Thắng 2 hoặc 3 trick',
         goalDescription: 'Ăn đúng 2 hoặc 3 trick để giải mã Cánh Cửa Durin.',
         setupPower: 'Lấy Lá Bài Thất Lạc vào tay rồi trao đổi 1 lá với Frodo.',
       },
       {
         characterId: 'legolas',
-        required: true,
         goalLabel: 'Thắng >= 2 Rừng & >= 1 Núi',
         goalDescription: 'Thu thập ít nhất 2 lá Rừng Thẳm và 1 lá Núi Đá.',
       },
       {
         characterId: 'merry',
-        required: false,
         goalLabel: 'Không thắng lá Bóng Tối nào',
         goalDescription: 'Giữ số lá Bóng Tối bằng 0.',
       },
@@ -680,25 +628,21 @@ export const CHAPTERS: ChapterDef[] = [
     characters: [
       {
         characterId: 'frodo',
-        required: true,
         goalLabel: 'Thắng >= 2 lá Nhẫn & >= 2 trick',
         goalDescription: 'Thắng ít nhất 2 lá Nhẫn và 2 trick.',
       },
       {
         characterId: 'gimli',
-        required: true,
         goalLabel: 'Nhiều lá Núi Đá nhất bàn',
         goalDescription: 'Thắng nhiều lá Núi Đá hơn từng đồng đội khác.',
       },
       {
         characterId: 'aragorn',
-        required: true,
         goalLabel: 'Thắng >= 3 lá Bóng Tối',
         goalDescription: 'Hấp thụ ít nhất 3 lá Bóng Tối trong hầm mỏ.',
       },
       {
         characterId: 'boromir',
-        required: true,
         goalLabel: 'Thắng >= 2 trick & 0 lá Nhẫn',
         goalDescription: 'Chiến đấu dũng cảm với >= 2 trick nhưng không chạm vào lá Nhẫn nào.',
       },
@@ -717,26 +661,22 @@ export const CHAPTERS: ChapterDef[] = [
     characters: [
       {
         characterId: 'frodo',
-        required: true,
         goalLabel: 'Thắng >= 2 lá Nhẫn',
         goalDescription: 'Giữ tối thiểu 2 lá Nhẫn.',
       },
       {
         characterId: 'gandalf',
-        required: true,
         goalLabel: 'Thắng >= 3 Bóng Tối & >= 3 trick',
         goalDescription: 'Chặn đứng Balrog: ăn >= 3 lá Bóng Tối và >= 3 trick.',
         setupPower: 'Lấy Lá Bài Thất Lạc vào tay rồi trao đổi 1 lá với Frodo.',
       },
       {
         characterId: 'samwise',
-        required: true,
         goalLabel: 'Thắng >= 1 trick & 0 Bóng Tối',
         goalDescription: 'Đưa các Hobbit rút lui an toàn: >= 1 trick và 0 Bóng Tối.',
       },
       {
         characterId: 'legolas',
-        required: false,
         goalLabel: 'Thắng đúng 2 trick',
         goalDescription: 'Bắn yểm trợ đúng 2 trick.',
       },
@@ -754,25 +694,21 @@ export const CHAPTERS: ChapterDef[] = [
     characters: [
       {
         characterId: 'frodo',
-        required: true,
         goalLabel: 'Thắng đúng 1 hoặc 2 lá Nhẫn',
         goalDescription: 'Giữ đúng 1 hoặc 2 lá Nhẫn.',
       },
       {
         characterId: 'galadriel',
-        required: true,
         goalLabel: 'Thắng đúng 2 trick & >= 2 Rừng',
         goalDescription: 'Ăn chính xác 2 trick và thu thập ít nhất 2 lá Rừng Thẳm.',
       },
       {
         characterId: 'legolas',
-        required: true,
         goalLabel: 'Nhiều lá Rừng Thẳm nhất bàn',
         goalDescription: 'Thắng nhiều lá Rừng Thẳm hơn hẳn mọi người còn lại.',
       },
       {
         characterId: 'gimli',
-        required: true,
         goalLabel: 'Thắng >= 2 Núi Đá & 0 Bóng Tối',
         goalDescription: 'Giữ vững >= 2 lá Núi Đá và sạch bóng tối.',
       },
@@ -790,25 +726,21 @@ export const CHAPTERS: ChapterDef[] = [
     characters: [
       {
         characterId: 'frodo',
-        required: true,
         goalLabel: 'Thắng >= 2 lá Nhẫn & >= 2 trick',
         goalDescription: 'Thắng tối thiểu 2 lá Nhẫn và 2 trick.',
       },
       {
         characterId: 'galadriel',
-        required: true,
         goalLabel: 'Thắng đúng 1 lá Nhẫn',
         goalDescription: 'Thử nghiệm tâm trí: giữ chính xác 1 lá chất Nhẫn.',
       },
       {
         characterId: 'samwise',
-        required: true,
         goalLabel: 'Thắng >= 2 trick & >= 2 Đồi Cỏ',
         goalDescription: 'Nhớ về quê hương Shire: ăn >= 2 trick và >= 2 lá Đồi Cỏ.',
       },
       {
         characterId: 'aragorn',
-        required: false,
         goalLabel: 'Thắng >= 2 Bóng Tối',
         goalDescription: 'Đứng vững trước viễn cảnh chiến tranh: >= 2 lá Bóng Tối.',
       },
@@ -826,25 +758,21 @@ export const CHAPTERS: ChapterDef[] = [
     characters: [
       {
         characterId: 'frodo',
-        required: true,
         goalLabel: 'Thắng >= 3 lá Nhẫn',
         goalDescription: 'Một mình gánh gánh nặng cuối: thu phục ít nhất 3 lá chất Nhẫn.',
       },
       {
         characterId: 'samwise',
-        required: true,
         goalLabel: 'Thắng >= 2 trick & >= 1 Đồi Cỏ',
         goalDescription: 'Theo sát Frodo về Mordor với >= 2 trick và >= 1 Đồi Cỏ.',
       },
       {
         characterId: 'aragorn',
-        required: true,
         goalLabel: 'Thắng >= 2 Bóng Tối & >= 2 trick',
         goalDescription: 'Dẫn dắt Thợ Săn Ba Người: ăn >= 2 Bóng Tối và >= 2 trick.',
       },
       {
         characterId: 'boromir',
-        required: true,
         goalLabel: 'Nhiều trick nhất & 0 lá Nhẫn',
         goalDescription: 'Vượt qua cám dỗ cuối: thắng nhiều trick nhất bàn nhưng 0 lá Nhẫn.',
       },

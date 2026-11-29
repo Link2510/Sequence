@@ -323,6 +323,7 @@ export default function App() {
         setOnlineRoom(msg.room);
       } else if (msg.type === 'ROOM_LEFT') {
         setOnlineRoom(null);
+        if (msg.reason) setWsError(msg.reason);
         lastMoveSeqRef.current = 0;
       } else if (msg.type === 'ERROR') {
         setWsError(msg.message);

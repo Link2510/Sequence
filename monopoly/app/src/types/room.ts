@@ -90,7 +90,7 @@ export type GameActionPayload =
 
 export type ServerWsMessage =
   | { type: 'ROOM_STATE'; room: RoomPublicView }
-  | { type: 'ROOM_LEFT' }
+  | { type: 'ROOM_LEFT'; reason?: string }
   | { type: 'ERROR'; message: string };
 
 export type TileHoverInfo = BoardTile;

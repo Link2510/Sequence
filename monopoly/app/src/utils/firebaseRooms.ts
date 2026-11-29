@@ -31,6 +31,72 @@ let hostListening = false;
 let onMessage: (msg: ServerWsMessage) => void = () => {};
 const queued: ClientWsMessage[] = [];
 
+/** Chủ phòng giữ cờ hostOnline; mất quá 20s thì các client tự đóng phòng. */
+const HOST_GRACE_MS = 20_000;
+let myRoomCode = '';
+let hostPresenceRef: any = null;
+let hostWatchRef: any = null;
+let hostGoneTimer: ReturnType<typeof setTimeout> | null = null;
+let ownConnWatchStarted = false;
+
+function cancelHostGoneTimer() {
+  if (hostGoneTimer) {
+    clearTimeout(hostGoneTimer);
+    hostGoneTimer = null;
+  }
+}
+
+function claimHostPresence(code: string) {
+  if (!db || !code || hostPresenceRef) return;
+  hostPresenceRef = db.ref(`${ROOT}/state/${code}/hostOnline`);
+  hostPresenceRef.onDisconnect().set(false); // đóng tab → Firebase tự báo mất chủ
+  hostPresenceRef.set(true);
+}
+
+function stopHostWatch() {
+  if (hostWatchRef) {
+    hostWatchRef.off();
+    hostWatchRef = null;
+  }
+  cancelHostGoneTimer();
+}
+
+function watchHostPresence(code: string) {
+  if (!db || !code || hostWatchRef) return;
+  hostWatchRef = db.ref(`${ROOT}/state/${code}/hostOnline`);
+  hostWatchRef.on('value', (snap: any) => {
+    if (snap.val() === true) {
+      cancelHostGoneTimer(); // rớt mạng chớp nhoáng → chủ đã về
+      return;
+    }
+    if (snap.val() !== false || hostGoneTimer) return;
+    hostGoneTimer = setTimeout(() => {
+      hostGoneTimer = null;
+      try {
+        onMessage({
+          type: 'ROOM_LEFT',
+          reason: 'Chủ phòng đã rời — phòng tự đóng.',
+        } as ServerWsMessage);
+      } catch {
+        /* ignore */
+      }
+      void db.ref(`${ROOT}/state/${code}`).remove().catch(() => {});
+      stopHostWatch();
+      myRoomCode = '';
+    }, HOST_GRACE_MS);
+  });
+}
+
+function watchOwnConnection() {
+  if (ownConnWatchStarted || !db) return;
+  ownConnWatchStarted = true;
+  db.ref('.info/connected').on('value', (snap: any) => {
+    if (snap.val() === true && hostAuthority && myRoomCode) {
+      void db.ref(`${ROOT}/state/${myRoomCode}/hostOnline`).set(true);
+    }
+  });
+}
+
 function loadScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
     if (document.querySelector(`script[src="${src}"]`)) return resolve();
@@ -171,9 +237,17 @@ export async function connectFirebaseRooms(
     sweepStarted = true;
     setInterval(() => void sweepStaleRooms(), 10 * 60 * 1000);
   }
+  watchOwnConnection();
   db.ref(`${ROOT}/views/${myClientId}`).on('value', (snap: any) => {
     const msg = snap.val();
-    if (msg && typeof msg.type === 'string') onMessage(normalize(msg));
+    if (!msg || typeof msg.type !== 'string') return;
+    const code = msg.room?.code;
+    if (code && code !== myRoomCode) {
+      myRoomCode = code;
+      if (hostAuthority) claimHostPresence(code);
+      else watchHostPresence(code);
+    }
+    onMessage(normalize(msg));
   });
   if (hostAuthority) startHostListening();
   queued.splice(0).forEach((m) => sendFirebaseMessage(m));
@@ -184,6 +258,13 @@ export function sendFirebaseMessage(msg: ClientWsMessage) {
   if (msg.type === 'CREATE_ROOM') {
     hostAuthority = true;
     startHostListening();
+  }
+  if (msg.type === 'LEAVE_ROOM') {
+    if (hostAuthority && myRoomCode && db) {
+      void db.ref(`${ROOT}/state/${myRoomCode}/hostOnline`).set(false).catch(() => {});
+    }
+    stopHostWatch();
+    myRoomCode = '';
   }
   if (!db || !initPromise) {
     queued.push(msg);
@@ -199,6 +280,15 @@ export function sendFirebaseMessage(msg: ClientWsMessage) {
 
 export function disconnectFirebaseRooms() {
   if (!db) return;
+  if (hostAuthority && myRoomCode) {
+    void db.ref(`${ROOT}/state/${myRoomCode}/hostOnline`).set(false).catch(() => {});
+  }
+  if (hostPresenceRef) {
+    hostPresenceRef.onDisconnect().cancel();
+    hostPresenceRef = null;
+  }
+  stopHostWatch();
+  myRoomCode = '';
   db.ref(`${ROOT}/views/${myClientId}`).off();
   db.ref(`${ROOT}/intents`).off();
   disconnectBrowserClient(myClientId);
