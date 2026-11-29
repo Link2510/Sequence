@@ -30,7 +30,7 @@
           ".indexOn": ["ts"],
           ".read": "auth != null",
           "$intent": {
-            ".write": "auth != null && newData.child('clientId').val() === auth.uid"
+            ".write": "auth != null && (!newData.exists() || newData.child('clientId').val() === auth.uid)"
           }
         }
       },
@@ -46,7 +46,7 @@
           ".indexOn": ["ts"],
           ".read": "auth != null",
           "$intent": {
-            ".write": "auth != null && newData.child('clientId').val() === auth.uid"
+            ".write": "auth != null && (!newData.exists() || newData.child('clientId').val() === auth.uid)"
           }
         }
       }
