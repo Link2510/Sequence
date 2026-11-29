@@ -106,6 +106,7 @@ const authReady=(async()=>{try{
 }catch(e){console.warn('Firebase auth unavailable',e)}})();
 const authQ=()=>authToken?('?auth='+encodeURIComponent(authToken)):'';
 const api=async(p,m='GET',b)=>{await authReady;const r=await fetch(B+p+'.json'+authQ(),{method:m,body:b===undefined?undefined:JSON.stringify(b)});return r.json()};
+const rawApi=async(u)=>{await authReady;const r=await fetch(u+(u.includes('?')?'&':'?')+'auth='+encodeURIComponent(authToken));return r.json()};
 const jt=i=>i<104?-1:i<106?0:i<108?1:i<110?2:3;
 const hv=a=>a.reduce((x,i)=>x+(i>103?(jt(i)==3?0:30):i%13+1),0);
 const TLS=[[0,'Không giới hạn'],[30,'30 giây'],[60,'60 giây'],[90,'90 giây'],[120,'2 phút'],[180,'3 phút']];
@@ -190,7 +191,7 @@ function bot(md){name=$('#nm').value.trim();if(!name)return msg('Nhập tên c�
  const nb=+$('#nb-'+md).value;for(let i=1;i<=nb;i++)R.p['b'+i]='🤖 '+ai.name+(nb>1?' '+i:'')+' · '+ai.label;
  start();if(G)G.aiLevel=lvl}
 function tick(){S=[];setup();render();if(L&&G&&!G.w&&G.o[G.t]!=me)setTimeout(botMove,500)}
-async function cleanup(){try{const ks=await fetch(B.slice(0,-1)+'.json?shallow=true').then(r=>r.json());for(const c in ks||{}){const t=await api(c+'/t');if(!t||Date.now()-t>TTL)api(c,'DELETE')}}catch(e){}}
+async function cleanup(){try{const ks=await rawApi(B.slice(0,-1)+'.json?shallow=true');for(const c in ks||{}){const t=await api(c+'/t');if(!t||Date.now()-t>TTL)api(c,'DELETE')}}catch(e){}}
 /* ---------- máy chơi ---------- */
 function bestPlace(hand,need,maxNodes){const cnt=Array(52).fill(0);hand.forEach(i=>{if(i<104)cnt[i%52]++});const C=[];
  for(let c=0;c<4;c++)for(let a=0;a<13;a++){let b=a;while(b<13&&cnt[c*13+b])b++;for(let e=a+2;e<b;e++){const s=[];for(let x=a;x<=e;x++)s.push(c*13+x);C.push({s,p:(a+e+2)*(e-a+1)/2})}}
@@ -414,7 +415,7 @@ cleanup();if(room)enter(room);else render();
   const nameOf=r=>(r&&r.p&&r.p[r.h])||'Ẩn danh';
   async function refresh(){
     let data=null;
-    try{data=await fetch(B+'.json').then(x=>x.json())}catch(e){}
+    try{data=await rawApi(B+'.json')}catch(e){}
     [0,2].forEach(m=>{
       const el=document.getElementById('openRooms-'+m); if(!el)return;
       const label=m===2?'Twist':'Chuẩn';
