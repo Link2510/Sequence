@@ -92,7 +92,19 @@ input:focus{border-color:var(--gold)}
 const DB='https://sequence-23c7f-default-rtdb.asia-southeast1.firebasedatabase.app',B=DB+'/rummikub/rooms/';
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let me=localStorage.rkid||(localStorage.rkid=Math.random().toString(36).slice(2,10)),name=localStorage.rkname||'',room=localStorage.rkroom||'',V='home',R=null,G=null,W=null,S=[],M='',es=null,L=0,RK=[],RKk=null,DG=null,JD=0,LS='',HL=[],RT=0,HM=0,VS='solo',RP=4,PB=true,RN='',JC='';const TTL=30*60000;
-const api=(p,m='GET',b)=>fetch(B+p+'.json',{method:m,body:b===undefined?undefined:JSON.stringify(b)}).then(r=>r.json());
+// Đăng nhập ẩn danh: REST RTDB cần ?auth=<idToken> khi rules yêu cầu auth.
+const CFG={apiKey:"AIzaSyBL7SP3B4QL6kN4mdKJ_yMtXOXyKagrZ2I",authDomain:"sequence-23c7f.firebaseapp.com",databaseURL:DB,projectId:"sequence-23c7f",appId:"1:535984225423:web:53fd014176d3c3b59104fa"};
+const loadJS=src=>new Promise((ok,fail)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=fail;document.head.appendChild(s)});
+let authToken='';
+const authReady=(async()=>{try{
+ await loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+ await loadJS('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
+ if(!firebase.apps.length)firebase.initializeApp(CFG);
+ const a=firebase.auth();if(!a.currentUser)await a.signInAnonymously();
+ authToken=await a.currentUser.getIdToken();
+}catch(e){console.warn('Firebase auth unavailable',e)}})();
+const authQ=()=>authToken?('?auth='+encodeURIComponent(authToken)):'';
+const api=async(p,m='GET',b)=>{await authReady;const r=await fetch(B+p+'.json'+authQ(),{method:m,body:b===undefined?undefined:JSON.stringify(b)});return r.json()};
 const jt=i=>i<104?-1:i<106?0:i<108?1:i<110?2:3;
 const hv=a=>a.reduce((x,i)=>x+(i>103?(jt(i)==3?0:30):i%13+1),0);
 const TLS=[[0,'Không giới hạn'],[30,'30 giây'],[60,'60 giây'],[90,'90 giây'],[120,'2 phút'],[180,'3 phút']];
@@ -155,7 +167,7 @@ async function join(md){name=$('#nm').value.trim();if(!name)return msg('Nhập t
   if(!r.p[me]){if(r.g)return msg('Phòng đã bắt đầu chơi');if(Object.keys(r.p).length>=(r.cap||4))return msg('Phòng đã đủ người');await api(c+'/p/'+me,'PUT',name);api(c,'PATCH',{t:Date.now()})}
   enter(c)}catch(e){msg('Không kết nối được máy chủ')}}
 function enter(c){LS='';room=c;localStorage.rkroom=c;V='game';M='';if(es)es.close();
- es=new EventSource(B+c+'.json');['put','patch'].forEach(t=>es.addEventListener(t,pull));pull()}
+ es=new EventSource(B+c+'.json'+authQ());['put','patch'].forEach(t=>es.addEventListener(t,pull));pull()}
 async function pull(){if(!room||L)return;let r;try{r=await api(room)}catch(e){return}
  if(!r){M='Phòng không còn tồn tại';return leave()}if(Date.now()-(r.t||0)>TTL){api(room,'DELETE');M='Phòng đã tự xoá vì không hoạt động quá 30 phút';return leave()}const og=G;R=r;G=r.g?JSON.parse(r.g):null;if(og&&G&&og.k==G.k&&G.v>og.v&&og.o[og.t]!=me){const pr=new Set(og.tb.flat());HL=G.tb.flat().filter(i=>!pr.has(i))}
  if(G&&!G.h[me]){M='Ván này đã bắt đầu, bạn không có trong phòng';return leave()}

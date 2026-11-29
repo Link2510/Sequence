@@ -6,6 +6,7 @@ import {
   handleBrowserMessage,
   disconnectBrowserClient,
   setEmitFn,
+  hasRoom,
 } from './tourServerCore';
 
 const CFG = {
@@ -23,6 +24,7 @@ let sweepStarted = false;
 
 let db: any = null;
 let initPromise: Promise<boolean> | null = null;
+let identityPromise: Promise<string> | null = null;
 let myClientId = '';
 let hostAuthority = false;
 let hostListening = false;
@@ -51,9 +53,17 @@ function initialize(): Promise<boolean> {
       await loadScript(
         'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'
       );
+      await loadScript(
+        'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js'
+      );
       if (!w.firebase.apps || !w.firebase.apps.length)
         w.firebase.initializeApp(CFG);
       db = w.firebase.database();
+      // Định danh = uid đăng nhập ẩn danh. Luật RTDB chỉ cho ghi intent có
+      // clientId trùng uid, nên không thể giả danh người chơi khác.
+      const auth = w.firebase.auth();
+      if (!auth.currentUser) await auth.signInAnonymously();
+      myClientId = auth.currentUser.uid;
       setEmitFn((clientId: string, msg: ServerWsMessage) => {
         db.ref(`${ROOT}/views/${clientId}`).set({ ...msg, updatedAt: Date.now() });
       });
@@ -63,6 +73,14 @@ function initialize(): Promise<boolean> {
     }
   })();
   return initPromise;
+}
+
+/** uid ổn định của phiên ẩn danh — dùng làm clientId cho mọi intent. */
+export function getFirebaseIdentity(): Promise<string> {
+  if (!identityPromise) {
+    identityPromise = initialize().then(() => myClientId);
+  }
+  return identityPromise;
 }
 
 /* RTDB drops empty objects and nulls, and turns arrays into keyed objects.
@@ -92,13 +110,12 @@ async function sweepStaleRooms(): Promise<void> {
   if (!db) return;
   const cutoff = Date.now() - ROOM_TTL_MS;
   try {
-    const views = await db.ref(`${ROOT}/views`).once('value');
+    // rules chỉ cho đọc view của chính mình → mỗi client tự dọn view của mình.
+    const mine = await db.ref(`${ROOT}/views/${myClientId}`).once('value');
     const intents = await db.ref(`${ROOT}/intents`).once('value');
     const jobs: Promise<any>[] = [];
-    views.forEach((snap: any) => {
-      const v = snap.val();
-      if (v && (v.updatedAt || 0) < cutoff) jobs.push(snap.ref.remove());
-    });
+    const v = mine.val();
+    if (v && (v.updatedAt || 0) < cutoff) jobs.push(mine.ref.remove());
     intents.forEach((snap: any) => {
       const v = snap.val();
       if (v && (v.ts || 0) < cutoff) jobs.push(snap.ref.remove());
@@ -115,6 +132,14 @@ function startHostListening() {
   db.ref(`${ROOT}/intents`).on('child_added', (snap: any) => {
     const data = snap.val();
     if (!data || data.clientId === myClientId) return;
+    let code = '';
+    try {
+      code = String(JSON.parse(data.raw).code || '').toUpperCase();
+    } catch {
+      /* malformed intent: bỏ đi */
+    }
+    // Intent của phòng khác phải do host phòng đó xử lý — không được xoá.
+    if (code && !hasRoom(code)) return;
     try {
       handleBrowserMessage(data.clientId, data.raw);
     } catch {
@@ -125,10 +150,9 @@ function startHostListening() {
 }
 
 export async function connectFirebaseRooms(
-  clientId: string,
+  _clientId: string,
   handler: (msg: ServerWsMessage) => void
 ): Promise<boolean> {
-  myClientId = clientId;
   onMessage = handler;
   const ok = await initialize();
   if (!ok) return false;
@@ -137,7 +161,7 @@ export async function connectFirebaseRooms(
     sweepStarted = true;
     setInterval(() => void sweepStaleRooms(), 10 * 60 * 1000);
   }
-  db.ref(`${ROOT}/views/${clientId}`).on('value', (snap: any) => {
+  db.ref(`${ROOT}/views/${myClientId}`).on('value', (snap: any) => {
     const msg = snap.val();
     if (msg && typeof msg.type === 'string') onMessage(normalize(msg));
   });

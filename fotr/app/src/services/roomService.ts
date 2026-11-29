@@ -1,6 +1,6 @@
-import { Timestamp, deleteDoc, doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore';
+import { Timestamp, deleteDoc, doc, getDoc, onSnapshot, runTransaction, setDoc } from 'firebase/firestore';
 import { RoomSeatInfo, RoomState } from '../game/types';
-import { getFirestoreDb, isFirebaseConfigured } from '../lib/firebaseClient';
+import { getAuthIdentity, getFirestoreDb, isFirebaseConfigured } from '../lib/firebaseClient';
 
 export type TransportMode = 'firebase' | 'server' | 'local';
 
@@ -81,6 +81,21 @@ export function getLocalPlayerIdentity(): { playerId: string; playerName: string
   return { playerId, playerName };
 }
 
+/** Định danh thật cho multiplayer: uid ẩn danh, lưu lại để đồng bộ phần còn lại. */
+export async function resolvePlayerIdentity(): Promise<{
+  playerId: string;
+  playerName: string;
+}> {
+  const local = getLocalPlayerIdentity();
+  if (!isFirebaseConfigured()) return local;
+  const uid = await getAuthIdentity();
+  if (!uid) return local;
+  if (typeof window !== 'undefined') {
+    window.localStorage.setItem('lotr_player_id', uid);
+  }
+  return { playerId: uid, playerName: local.playerName };
+}
+
 export function saveLocalPlayerName(name: string): void {
   if (typeof window !== 'undefined' && name.trim()) {
     window.localStorage.setItem('lotr_player_name', name.trim().slice(0, 24));
@@ -156,6 +171,7 @@ export async function createRoom(
     seats: buildInitialSeats(hostId, hostName),
     gameState: null,
     updatedAt: Date.now(),
+    rev: 0,
   };
 
   const mode = await resolveTransportMode();
@@ -227,7 +243,16 @@ export async function updateRoom(room: RoomState): Promise<void> {
   if (mode === 'firebase') {
     const db = getFirestoreDb();
     if (!db) return;
-    await setDoc(doc(db, 'rooms', nextRoom.code), roomForWrite(nextRoom));
+    await runTransaction(db, async (tx) => {
+      const ref = doc(db, 'rooms', nextRoom.code);
+      const snap = await tx.get(ref);
+      if (!snap.exists()) return; // phòng đã bị dọn
+      const current = snap.data() as RoomState;
+      if ((current.rev ?? 0) !== (room.rev ?? 0)) {
+        throw new Error('Phòng vừa thay đổi. Hãy thử lại.');
+      }
+      tx.set(ref, roomForWrite({ ...nextRoom, rev: (room.rev ?? 0) + 1 }));
+    });
     return;
   }
 
@@ -249,6 +274,49 @@ export async function joinRoomSeat(
   playerName: string,
   preferredSeatIndex?: number
 ): Promise<RoomState | null> {
+  const mode = await resolveTransportMode();
+  if (mode === 'firebase') {
+    const db = getFirestoreDb();
+    if (!db) return null;
+    let joined: RoomState | null = null;
+    await runTransaction(db, async (tx) => {
+      const ref = doc(db, 'rooms', roomCode.toUpperCase());
+      const snap = await tx.get(ref);
+      if (!snap.exists()) return;
+      const room = snap.data() as RoomState;
+      if (room.status !== 'LOBBY' || isRoomExpired(room)) return;
+
+      const existingIdx = room.seats.findIndex((s) => s.playerId === playerId);
+      let seats = room.seats;
+      if (existingIdx >= 0) {
+        seats = room.seats.map((s, idx) =>
+          idx === existingIdx ? { ...s, playerName, isBot: false } : s
+        );
+      } else {
+        const wanted =
+          preferredSeatIndex !== undefined && room.seats[preferredSeatIndex]?.playerId === null
+            ? preferredSeatIndex
+            : room.seats.findIndex((s) => s.playerId === null && s.isBot);
+        if (wanted < 0) return; // phòng đầy → trả null, không vào bàn khán giả lệch ghế
+        seats = room.seats.map((s, idx) =>
+          idx === wanted
+            ? { seatIndex: idx, playerId, playerName, isBot: false, ready: true }
+            : s
+        );
+      }
+      const next: RoomState = {
+        ...room,
+        seats,
+        updatedAt: Date.now(),
+        rev: (room.rev ?? 0) + 1,
+      };
+      tx.set(ref, roomForWrite(next));
+      joined = next;
+    });
+    if (joined) rememberRoom(roomCode);
+    return joined;
+  }
+
   const { room } = await fetchRoom(roomCode);
   if (!room) return null;
 

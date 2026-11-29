@@ -150,4 +150,6 @@ export interface RoomState {
   seats: RoomSeatInfo[];
   gameState: GameState | null;
   updatedAt: number;
+  /** Tăng mỗi lần ghi; transaction từ chối ghi nếu rev lệch (tránh mất nước đi). */
+  rev: number;
 }

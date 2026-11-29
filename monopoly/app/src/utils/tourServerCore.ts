@@ -9,6 +9,24 @@ const ALLOWED_COLORS: PlayerColorKey[] = ['blue', 'red', 'emerald', 'purple'];
 const ALLOWED_CHAR_IDS = new Set(CHARACTERS.map((c) => c.id));
 const ALLOWED_STARTING_CASH = new Set([10000, 15000, 20000]);
 
+/** Xào bộ bài cơ hội; mỗi lá chỉ xuất hiện 1 lần trong một lượt xào. */
+function shuffledChanceDeck(): string[] {
+  const ids = CHANCE_CARDS.map((c) => c.id);
+  for (let i = ids.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  return ids;
+}
+
+function drawChanceCard(room: InternalRoom): ChanceCard {
+  if (!room.chanceDeck || room.chanceDeck.length === 0) {
+    room.chanceDeck = shuffledChanceDeck();
+  }
+  const id = room.chanceDeck.shift()!;
+  return CHANCE_CARDS.find((c) => c.id === id) ?? CHANCE_CARDS[0];
+}
+
 interface InternalSlot {
   slotIndex: number;
   kind: SlotKind;
@@ -44,6 +62,7 @@ interface InternalRoom {
   moveSeq: number;
   transferSeq: number;
   chanceSeq: number;
+  chanceDeck: string[];
   aiTimer: ReturnType<typeof setTimeout> | null;
   disconnectTimer: ReturnType<typeof setTimeout> | null;
   updatedAt: number;
@@ -692,7 +711,7 @@ function resolveRoomTileLanding(
   }
 
   if (tile.type === 'CHANCE') {
-    const card = CHANCE_CARDS[Math.floor(Math.random() * CHANCE_CARDS.length)];
+    const card = drawChanceCard(room);
     pushChanceEvent(room, playerId, card);
     if (actor.isAI) {
       pushLog(room, `${actor.name} rút Thẻ Cơ Hội: ${card.title}.`, 'neutral');
@@ -1369,6 +1388,7 @@ function startRoomMatch(room: InternalRoom) {
   room.moveSeq = 0;
   room.transferSeq = 0;
   room.chanceSeq = 0;
+  room.chanceDeck = [];
   room.status = 'PLAYING';
   room.game = {
     players,
@@ -1748,6 +1768,8 @@ function handleGameAction(
 export type EmitFn = (clientId: string, msg: ServerWsMessage) => void;
 let emitFn: EmitFn = () => {};
 export function setEmitFn(fn: EmitFn) { emitFn = fn; }
+/** Host chỉ được tiêu thụ intent của phòng mình đang chạy. */
+export function hasRoom(code: string): boolean { return rooms.has(code); }
 const fakeSockets = new Map<string, any>();
 function ensureWs(clientId: string): any {
   let ws = fakeSockets.get(clientId);
@@ -1848,6 +1870,7 @@ export function handleBrowserMessage(clientId: string, raw: string) {
           moveSeq: 0,
           transferSeq: 0,
           chanceSeq: 0,
+          chanceDeck: [],
           aiTimer: null,
           disconnectTimer: null,
           updatedAt: Date.now(),

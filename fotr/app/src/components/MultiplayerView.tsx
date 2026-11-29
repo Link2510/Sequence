@@ -15,6 +15,7 @@ import {
   createRoom,
   fetchRoom,
   getLocalPlayerIdentity,
+  resolvePlayerIdentity,
   joinRoomSeat,
   resolveTransportMode,
   saveLocalPlayerName,
@@ -36,6 +37,7 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({
   onExitToHome,
 }) => {
   const [identity, setIdentity] = useState(() => getLocalPlayerIdentity());
+  const identityReady = !identity.playerId.startsWith('p-');
   const [nameInput, setNameInput] = useState(identity.playerName);
   const [joinCodeInput, setJoinCodeInput] = useState(initialRoomCode || '');
   const [selectedChapter, setSelectedChapter] = useState(1);
@@ -47,13 +49,23 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({
 
   useEffect(() => {
     resolveTransportMode().then(setTransportMode);
+    let cancelled = false;
+    resolvePlayerIdentity().then((next) => {
+      if (!cancelled) {
+        setIdentity(next);
+        setNameInput(next.playerName);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const joinedInitialRef = React.useRef<string | null>(null);
 
   // Auto-join if URL has ?room=...
   useEffect(() => {
-    if (!initialRoomCode) return;
+    if (!initialRoomCode || !identityReady) return;
     const code = initialRoomCode.trim().toUpperCase();
     if (joinedInitialRef.current === code) return;
     joinedInitialRef.current = code;
@@ -71,7 +83,7 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({
         setErrorMsg(err instanceof Error ? err.message : 'Không thể tham gia phòng.');
       })
       .finally(() => setLoading(false));
-  }, [initialRoomCode, identity.playerId, identity.playerName]);
+  }, [initialRoomCode, identityReady, identity.playerId, identity.playerName]);
 
   // Subscribe to live room updates
   useEffect(() => {
@@ -95,6 +107,7 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({
   };
 
   const handleCreateRoom = async () => {
+    if (!identityReady) return;
     handleSaveName();
     const playerName = nameInput.trim() || identity.playerName;
     setLoading(true);
@@ -116,7 +129,7 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({
   const handleJoinRoom = async (e: React.FormEvent) => {
     e.preventDefault();
     const code = joinCodeInput.trim().toUpperCase();
-    if (!code) return;
+    if (!code || !identityReady) return;
     handleSaveName();
     const playerName = nameInput.trim() || identity.playerName;
     setLoading(true);
@@ -155,36 +168,51 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({
     }
   };
 
+  // Chỉ cập nhật qua snapshot từ Firestore — không setRoom lạc quan (tránh mất nước đi).
+  const commitRoom = async (next: RoomState) => {
+    try {
+      await updateRoom(next);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Không lưu được ván.');
+      const fresh = await fetchRoom(next.code);
+      if (fresh.room) setRoom(fresh.room);
+    }
+  };
+
   const handleStartRoomGame = async (chapterIdOverride?: number) => {
-    if (!room) return;
+    if (!room || room.hostId !== identity.playerId) return;
     const chapId = chapterIdOverride ?? room.chapterId;
     const specs = room.seats.map((seat, idx) => ({
       name: seat.playerId ? seat.playerName : BOT_NAMES[idx],
       isBot: !seat.playerId,
       playerId: seat.playerId || undefined,
     }));
-    const freshGame = dealChapter(chapId, specs);
-    const nextRoom: RoomState = {
+    await commitRoom({
       ...room,
       chapterId: chapId,
       status: 'IN_GAME',
-      gameState: freshGame,
-    };
-    setRoom(nextRoom);
-    await updateRoom(nextRoom);
+      gameState: dealChapter(chapId, specs),
+    });
   };
 
   const handleUpdateGameState = async (nextGame: GameState) => {
     if (!room) return;
-    const nextRoom: RoomState = {
-      ...room,
-      gameState: nextGame,
-    };
-    setRoom(nextRoom);
-    await updateRoom(nextRoom);
+    await commitRoom({ ...room, gameState: nextGame });
   };
 
-  const handleLeaveRoom = () => {
+  const handleLeaveRoom = async () => {
+    if (room) {
+      const seats = room.seats.map((s) =>
+        s.playerId === identity.playerId
+          ? { ...s, playerId: null, isBot: true, playerName: 'Chỗ Trống (Hoặc AI)' }
+          : s
+      );
+      // Chủ phòng rời → trao ghế host cho người thật còn lại (nếu có).
+      const nextHost = room.hostId === identity.playerId
+        ? seats.find((s) => s.playerId && s.playerId !== identity.playerId)?.playerId ?? room.hostId
+        : room.hostId;
+      void commitRoom({ ...room, seats, hostId: nextHost });
+    }
     setRoom(null);
     const url = new URL(window.location.href);
     url.searchParams.delete('room');
@@ -196,12 +224,25 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({
   if (room && room.status === 'IN_GAME' && room.gameState) {
     const isHost = room.hostId === identity.playerId;
     const foundIdx = room.seats.findIndex((s) => s.playerId === identity.playerId);
-    const mySeatIndex = foundIdx >= 0 ? foundIdx : 0;
+    // Không có ghế → chỉ xem, tuyệt đối không điều khiển tay của ghế 0.
+    if (foundIdx < 0) {
+      return (
+        <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#0B150E] text-[#F5EEDB]">
+          <p>Phòng này đã đầy hoặc bạn không có ghế. Bạn đang xem dưới tư cách khán giả.</p>
+          <button
+            className="rounded border border-[#E5A93B] px-4 py-2"
+            onClick={handleLeaveRoom}
+          >
+            Về sảnh
+          </button>
+        </div>
+      );
+    }
 
     return (
       <GameTable
         gameState={room.gameState}
-        mySeatIndex={mySeatIndex}
+        mySeatIndex={foundIdx}
         isHost={isHost}
         isMultiplayer={true}
         onUpdateGameState={handleUpdateGameState}

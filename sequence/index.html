@@ -130,7 +130,11 @@ main:has(#gl){max-width:1180px}
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getDatabase,ref,onValue,runTransaction,query,orderByChild,limitToLast,endAt,get,remove}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-const db=getDatabase(initializeApp({apiKey:"AIzaSyBL7SP3B4QL6kN4mdKJ_yMtXOXyKagrZ2I",authDomain:"sequence-23c7f.firebaseapp.com",databaseURL:"https://sequence-23c7f-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"sequence-23c7f",storageBucket:"sequence-23c7f.firebasestorage.app",messagingSenderId:"535984225423",appId:"1:535984225423:web:53fd014176d3c3b59104fa"}));
+import{getAuth,signInAnonymously}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const app=initializeApp({apiKey:"AIzaSyBL7SP3B4QL6kN4mdKJ_yMtXOXyKagrZ2I",authDomain:"sequence-23c7f.firebaseapp.com",databaseURL:"https://sequence-23c7f-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"sequence-23c7f",storageBucket:"sequence-23c7f.firebasestorage.app",messagingSenderId:"535984225423",appId:"1:535984225423:web:53fd014176d3c3b59104fa"});
+const auth=getAuth(app);
+if(!auth.currentUser)await signInAnonymously(auth);
+const db=getDatabase(app);
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const STALE=30*60*1000;let off=0;onValue(ref(db,".info/serverTimeOffset"),s=>{off=s.val()||0});const now=()=>Date.now()+off;
 const SU=["♠","♥","♦","♣"],RK=["A","2","3","4","5","6","7","8","9","10","Q","K"],CN=["Xanh dương","Xanh lá","Tím"],PC=["#2b6fd6","#2f9e44","#8a4fd6"],TNs=s=>(s.cl||[0,1,2]).slice(0,s.tn).map(c=>CN[c]);

@@ -1,4 +1,5 @@
 import { FirebaseApp, getApps, initializeApp } from 'firebase/app';
+import { Auth, getAuth, signInAnonymously } from 'firebase/auth';
 import { Firestore, getFirestore } from 'firebase/firestore';
 
 export interface FirebaseSparkConfig {
@@ -77,6 +78,21 @@ export function clearRuntimeFirebaseConfig(): void {
 
 let cachedApp: FirebaseApp | null = null;
 let cachedDb: Firestore | null = null;
+let authPromise: Promise<string> | null = null;
+
+/** uid đăng nhập ẩn danh — dùng làm playerId/hostId trong Firestore. */
+export function getAuthIdentity(): Promise<string> {
+  if (!authPromise) {
+    authPromise = (async () => {
+      const db = getFirestoreDb();
+      if (!db) return '';
+      const auth: Auth = getAuth(cachedApp!);
+      if (!auth.currentUser) await signInAnonymously(auth);
+      return auth.currentUser?.uid ?? '';
+    })();
+  }
+  return authPromise;
+}
 
 export function isFirebaseConfigured(): boolean {
   return getActiveFirebaseConfig() !== null;

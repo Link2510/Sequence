@@ -136,6 +136,10 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
           </div>
         </div>
       </header>
+      {/* Engine chạy trên trình duyệt chủ phòng — chủ cần giữ tab mở. */}
+      <p className="text-center text-[11px] text-amber-300/80 bg-amber-500/5 px-4 py-1.5">
+        Lưu ý: chủ phòng cần giữ tab này mở trong suốt ván đấu. Nếu chủ rời, phòng sẽ đóng.
+      </p>
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

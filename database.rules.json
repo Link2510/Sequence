@@ -2,31 +2,53 @@
   "rules": {
     "rooms": {
       ".indexOn": ["ts"],
-      ".read": true,
-      "$room": {
-        ".write": true
-      }
+      ".read": "auth != null",
+      "$room": { ".write": "auth != null" }
     },
     "rummikub": {
       "rooms": {
         ".indexOn": ["ts"],
-        ".read": true,
-        "$room": {
-          ".write": true
-        }
+        ".read": "auth != null",
+        "$room": { ".write": "auth != null" }
       }
     },
     "fotr": {
       ".indexOn": ["ts"],
-      ".read": true,
-      "$room": {
-        ".write": true
-      }
+      ".read": "auth != null",
+      "$room": { ".write": "auth != null" }
     },
     "lotr-fotr-rooms": {
-      ".read": true,
-      "$room": {
-        ".write": true
+      "tour-rooms": {
+        "views": {
+          ".indexOn": ["updatedAt"],
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null"
+          }
+        },
+        "intents": {
+          ".indexOn": ["ts"],
+          ".read": "auth != null",
+          "$intent": {
+            ".write": "auth != null && newData.child('clientId').val() === auth.uid"
+          }
+        }
+      },
+      "meono-rooms": {
+        "views": {
+          ".indexOn": ["updatedAt"],
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null"
+          }
+        },
+        "intents": {
+          ".indexOn": ["ts"],
+          ".read": "auth != null",
+          "$intent": {
+            ".write": "auth != null && newData.child('clientId').val() === auth.uid"
+          }
+        }
       }
     }
   }

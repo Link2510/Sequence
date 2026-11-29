@@ -48,6 +48,7 @@ import {
   disconnectFirebaseRooms,
   sendFirebaseMessage,
   firebaseRoomsReady,
+  getFirebaseIdentity,
 } from './utils/firebaseRooms';
 import {
   calculateBuyoutPrice,
@@ -64,21 +65,6 @@ import {
   shouldAIBuyout,
 } from './utils/gameLogic';
 import { sfx } from './utils/sound';
-
-function getOrCreateClientId(): string {
-  try {
-    const existing = sessionStorage.getItem('tkd_client_id');
-    if (existing) return existing;
-    const created =
-      typeof crypto !== 'undefined' && crypto.randomUUID
-        ? crypto.randomUUID()
-        : `c_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-    sessionStorage.setItem('tkd_client_id', created);
-    return created;
-  } catch {
-    return `c_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-  }
-}
 
 function getInitialRoomCodeFromUrl(): string {
   try {
@@ -116,7 +102,17 @@ export default function App() {
   const [showRulesModal, setShowRulesModal] = useState<boolean>(false);
 
   // Online Room WebSocket state
-  const [clientId] = useState<string>(() => getOrCreateClientId());
+  // Online identity = uid đăng nhập ẩn danh Firebase (không giả danh được).
+  const [clientId, setClientId] = useState<string>('');
+  useEffect(() => {
+    let cancelled = false;
+    getFirebaseIdentity().then((id) => {
+      if (!cancelled) setClientId(id);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [initialRoomCode] = useState<string>(() => getInitialRoomCodeFromUrl());
   const [wsConnected, setWsConnected] = useState<boolean>(false);
   const [wsStatus, setWsStatus] = useState<'checking' | 'ready' | 'unavailable'>(
@@ -177,6 +173,21 @@ export default function App() {
   fastModeRef.current = fastMode;
   const onlineRoomRef = useRef(onlineRoom);
   onlineRoomRef.current = onlineRoom;
+
+  // Bộ thẻ cơ hội: rút ngẫu nhiên nhưng mỗi lá chỉ ra 1 lần, hết bộ thì xào lại.
+  const chanceDeckRef = useRef<string[]>([]);
+  const drawChanceCard = useCallback(() => {
+    if (chanceDeckRef.current.length === 0) {
+      const ids = CHANCE_CARDS.map((c) => c.id);
+      for (let i = ids.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+      }
+      chanceDeckRef.current = ids;
+    }
+    const id = chanceDeckRef.current.shift()!;
+    return CHANCE_CARDS.find((c) => c.id === id)!;
+  }, []);
 
   const commitTurnStep = useCallback((next: TurnStep) => {
     turnStepRef.current = next;
@@ -299,6 +310,7 @@ export default function App() {
 
   // Firebase RTDB transport (default on static Firebase Hosting); optional external WS via VITE_WS_URL.
   useEffect(() => {
+    if (!clientId) return; // chờ đăng nhập ẩn danh xong mới mở listener
     let closedByCleanup = false;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     const envWsUrl = (
@@ -534,6 +546,7 @@ export default function App() {
       setMoneyTransfers([]);
       setCashDeltas({});
       setChanceNotice(null);
+      chanceDeckRef.current = [];
       setLogs([
         {
           id: 'init',
@@ -978,8 +991,7 @@ export default function App() {
 
       // 6. CHANCE
       if (tile.type === 'CHANCE') {
-        const card =
-          CHANCE_CARDS[Math.floor(Math.random() * CHANCE_CARDS.length)];
+        const card = drawChanceCard();
         if (actor.isAI) {
           showChanceNotice(playerId, card);
           addLog(`${actor.name} rút Thẻ Cơ Hội: ${card.title}.`, 'neutral');
@@ -1175,7 +1187,7 @@ export default function App() {
       );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [addLog, advanceTurn, chargePlayer]
+    [addLog, advanceTurn, chargePlayer, drawChanceCard]
   );
 
   const applyChanceCard = useCallback(
