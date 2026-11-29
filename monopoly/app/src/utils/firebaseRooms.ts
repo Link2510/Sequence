@@ -7,6 +7,7 @@ import {
   disconnectBrowserClient,
   setEmitFn,
   hasRoom,
+  setLobbyFn,
 } from './tourServerCore';
 
 const CFG = {
@@ -142,6 +143,13 @@ function initialize(): Promise<boolean> {
       });
       setEmitFn((clientId: string, msg: ServerWsMessage) => {
         db.ref(`${ROOT}/views/${clientId}`).set({ ...msg, updatedAt: Date.now() });
+      });
+      setLobbyFn((info, code) => {
+        if (!info) {
+          if (code) void db.ref(`${ROOT}/lobby/${code}`).remove().catch(() => {});
+          return;
+        }
+        void db.ref(`${ROOT}/lobby/${info.code}`).set(info).catch(() => {});
       });
       return true;
     } catch {
@@ -282,6 +290,7 @@ export function disconnectFirebaseRooms() {
   if (!db) return;
   if (hostAuthority && myRoomCode) {
     void db.ref(`${ROOT}/state/${myRoomCode}/hostOnline`).set(false).catch(() => {});
+    void db.ref(`${ROOT}/lobby/${myRoomCode}`).remove().catch(() => {});
   }
   if (hostPresenceRef) {
     hostPresenceRef.onDisconnect().cancel();
@@ -296,4 +305,27 @@ export function disconnectFirebaseRooms() {
 
 export function firebaseRoomsReady(): boolean {
   return !!db;
+}
+
+export interface TourLobbyEntry {
+  code: string;
+  hostName: string;
+  players: number;
+  status: string;
+  ts: number;
+}
+
+/** Danh sách phòng đang chờ, để người chơi khác thấy và vào bằng mã. */
+export function subscribeTourLobby(cb: (list: TourLobbyEntry[]) => void): () => void {
+  if (!db) return () => {};
+  const ref = db.ref(`${ROOT}/lobby`);
+  const handler = (snap: any) => {
+    const raw = snap.val() || {};
+    const list = Object.values(raw).filter(
+      (x: any) => x && x.code && x.status === 'WAITING'
+    ) as TourLobbyEntry[];
+    cb(list.sort((a, b) => b.ts - a.ts));
+  };
+  ref.on('value', handler);
+  return () => ref.off('value', handler);
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Bot,
   Compass,
@@ -13,6 +13,11 @@ import {
 } from 'lucide-react';
 import { CHARACTERS, PLAYER_COLORS, getCharacterById } from '../data/characters';
 import { PlayerColorKey, PlayerSlotConfig } from '../types/game';
+import {
+  getFirebaseIdentity,
+  subscribeTourLobby,
+  TourLobbyEntry,
+} from '../utils/firebaseRooms';
 
 interface LobbyScreenProps {
   initialRoomCode?: string;
@@ -65,6 +70,19 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   const [onlineCharId, setOnlineCharId] = useState<string>('minh');
   const [onlineColor, setOnlineColor] = useState<PlayerColorKey>('blue');
   const [joinCode, setJoinCode] = useState<string>(initialRoomCode);
+  const [publicRooms, setPublicRooms] = useState<TourLobbyEntry[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let unsub: (() => void) | null = null;
+    getFirebaseIdentity().then(() => {
+      if (!cancelled) unsub = subscribeTourLobby(setPublicRooms);
+    });
+    return () => {
+      cancelled = true;
+      unsub?.();
+    };
+  }, []);
 
   const activeSlots = slots.slice(0, playerCount);
   const focusedSlot = activeSlots[focusedSlotIndex] ?? activeSlots[0];
@@ -484,6 +502,44 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                     className="w-full bg-black/35 border border-white/15 focus:border-sky-400 rounded-xl px-4 py-2.5 text-sm font-semibold text-white outline-none"
                   />
                 </div>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold text-slate-300 mb-2">
+                  Phòng đang mở ({publicRooms.length})
+                </p>
+                {publicRooms.length === 0 ? (
+                  <p className="text-xs text-slate-500">
+                    Chưa có phòng nào đang chờ. Tạo một phòng hoặc chờ bạn bè mở phòng.
+                  </p>
+                ) : (
+                  <div className="space-y-2 max-h-52 overflow-y-auto thin-scroll pr-1">
+                    {publicRooms.map((r) => (
+                      <button
+                        key={r.code}
+                        type="button"
+                        onClick={() => {
+                          setJoinCode(r.code);
+                          onJoinOnlineRoom(
+                            r.code,
+                            onlineName.trim() || 'Người chơi'
+                          );
+                        }}
+                        className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl border border-white/10 bg-black/25 hover:border-emerald-400/60 hover:bg-black/40 transition-colors cursor-pointer text-left"
+                      >
+                        <span className="text-xs font-semibold text-slate-200 truncate">
+                          {r.hostName}
+                          <span className="ml-2 text-slate-500 font-normal">
+                            {r.players}/4 người
+                          </span>
+                        </span>
+                        <span className="font-mono-num text-sm font-extrabold text-amber-400 tracking-widest shrink-0">
+                          {r.code}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-4 pt-2">

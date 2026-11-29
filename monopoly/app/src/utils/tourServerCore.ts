@@ -124,6 +124,30 @@ function toPublicView(room: InternalRoom, viewerClientId: string): RoomPublicVie
   };
 }
 
+/** Đăng phòng lên node công khai để người khác thấy trong danh sách. */
+export type LobbyPublishFn = (
+  info: { code: string; hostName: string; players: number; status: string; ts: number } | null,
+  code?: string
+) => void;
+let lobbyFn: LobbyPublishFn = () => {};
+export function setLobbyFn(fn: LobbyPublishFn) { lobbyFn = fn; }
+let lastLobbySig = '';
+
+function publishLobby(room: InternalRoom) {
+  const host = room.slots.find((s) => s.clientId === room.hostClientId);
+  const info = {
+    code: room.code,
+    hostName: host?.name ?? 'Chủ phòng',
+    players: room.slots.filter((s) => s.kind !== 'OPEN').length,
+    status: room.status,
+    ts: Date.now(),
+  };
+  const sig = `${info.hostName}|${info.players}|${info.status}`;
+  if (sig === lastLobbySig) return;
+  lastLobbySig = sig;
+  try { lobbyFn(info); } catch { /* ignore */ }
+}
+
 function broadcastRoom(room: InternalRoom) {
   room.updatedAt = Date.now();
   for (const [ws, info] of socketClientMap.entries()) {
@@ -131,6 +155,7 @@ function broadcastRoom(room: InternalRoom) {
       sendWs(ws, { type: 'ROOM_STATE', room: toPublicView(room, info.clientId) });
     }
   }
+  publishLobby(room);
 }
 
 function pushLog(
@@ -2159,6 +2184,8 @@ setInterval(() => {
     if (room.updatedAt >= cutoff) continue;
     clearAiTimer(room);
     rooms.delete(code);
+    lastLobbySig = '';
+    try { lobbyFn(null, code); } catch { /* ignore */ }
     for (const slot of room.slots) {
       if (slot.clientId) {
         try { emitFn(slot.clientId, { type: 'ROOM_LEFT' }); } catch { /* ignore */ }

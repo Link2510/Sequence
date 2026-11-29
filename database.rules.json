@@ -19,6 +19,12 @@
     },
     "lotr-fotr-rooms": {
       "tour-rooms": {
+        "lobby": {
+          "$code": {
+            ".read": "auth != null",
+            ".write": "auth != null"
+          }
+        },
         "state": {
           "$room": {
             ".read": "auth != null",

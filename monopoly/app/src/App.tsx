@@ -146,6 +146,7 @@ export default function App() {
     useState<ChanceNoticeEvent | null>(null);
   const [startIntro, setStartIntro] = useState<{
     names: string[];
+    avatars: string[];
     step: number;
     winner: number;
   } | null>(null);
@@ -308,9 +309,10 @@ export default function App() {
   );
 
   // Hiệu ứng quay chọn người đi đầu khi bật chế độ ngẫu nhiên.
-  const playStartIntro = useCallback((names: string[], winner: number) => {
+  const playStartIntro = useCallback(
+    (names: string[], avatars: string[], winner: number) => {
     if (names.length === 0) return;
-    setStartIntro({ names, step: 0, winner });
+    setStartIntro({ names, avatars, step: 0, winner });
     const started = Date.now();
     const tick = setInterval(() => {
       setStartIntro((prev) =>
@@ -322,7 +324,9 @@ export default function App() {
         setTimeout(() => setStartIntro(null), 500);
       }
     }, 90);
-  }, []);
+    },
+    []
+  );
 
   const sendWsMessage = useCallback((msg: ClientWsMessage) => {
     const raw = JSON.stringify(msg);
@@ -549,6 +553,7 @@ export default function App() {
     ) {
       playStartIntro(
         game.players.map((p) => p.name),
+        game.players.map((p) => p.avatar),
         game.currentPlayerIndex
       );
     }
@@ -603,6 +608,7 @@ export default function App() {
       if (randomStart) {
         playStartIntro(
           slots.map((s) => s.name.trim() || 'Người chơi'),
+          slots.map((s) => getCharacterById(s.characterId).avatar),
           firstIdx
         );
       }
@@ -2667,9 +2673,16 @@ export default function App() {
           </p>
           <div
             key={startIntro.step}
-            className="animate-notice-pop font-display text-3xl sm:text-5xl font-extrabold text-white drop-shadow-lg"
+            className="animate-notice-pop flex flex-col items-center gap-4"
           >
-            {startIntro.names[startIntro.step]}
+            <img
+              src={startIntro.avatars[startIntro.step]}
+              alt={startIntro.names[startIntro.step]}
+              className="w-24 h-24 sm:w-32 sm:h-32 rounded-2xl object-cover border-4 border-amber-400 shadow-2xl"
+            />
+            <span className="font-display text-3xl sm:text-5xl font-extrabold text-white drop-shadow-lg">
+              {startIntro.names[startIntro.step]}
+            </span>
           </div>
           <div className="mt-6 flex gap-2">
             {startIntro.names.map((n, i) => (
