@@ -377,6 +377,8 @@ export function subscribeToRoom(
         (snap) => {
           if (snap.exists()) {
             onUpdate(snap.data() as RoomState);
+          } else {
+            onError?.('Phòng đã đóng hoặc hết hạn.');
           }
         },
         (err) => {

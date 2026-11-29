@@ -180,7 +180,8 @@ function sortRack(mode){const playable=myTurn()&&W,src=playable?W.rack:(G&&G.h&&
  const cmp=mode==='s1'?((p,q)=>(p>103)-(q>103)||num(p)-num(q)||col(p)-col(q)):((p,q)=>(p>103)-(q>103)||col(p)-col(q)||num(p)-num(q));
  const sorted=src.slice().sort(cmp);if(playable)W.rack=sorted;else if(G&&G.h&&G.h[me])G.h[me]=sorted;RK=sorted.slice();if(G)RKk=G.k;render()}
 function leave(){if(es)es.close();if(!L&&R&&!R.g&&room){if(R.h==me)api(room,'DELETE');else api(room+'/p/'+me,'DELETE')}if(!L)localStorage.rkroom='';L=0;LS='';ALARM='';room='';R=G=W=null;S=[];V='home';render()}
-function mkGame(ids,pv,tl,md){ids=ids.slice().sort(()=>Math.random()-.5);const d=[...Array(md==2?112:106).keys()].sort(()=>Math.random()-.5);const h={};ids.forEach(i=>h[i]=d.splice(0,14));
+const shuf=a=>{const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r};
+function mkGame(ids,pv,tl,md){ids=shuf(ids);const d=shuf([...Array(md==2?112:106).keys()]);const h={};ids.forEach(i=>h[i]=d.splice(0,14));
  if(pv&&(pv.mode||0)!=(md||0))pv=null;const sc={};ids.forEach(i=>sc[i]=(pv&&pv.sc&&pv.sc[i])||0);
  return {o:ids,h,pool:d,tb:[],m:{},t:0,v:1,k:Date.now(),w:null,log:'Ván mới bắt đầu!',sc,r:(pv&&pv.r||0)+1,mode:md||0,tl:tl||0,dl:tl?Date.now()+tl*1000:0}}
 async function start(){const g=mkGame(Object.keys(R.p),G,R.tl,R.mode);HL=[];ALARM='';if(L){G=g;W=null;tick()}else await api(room,'PATCH',{g:JSON.stringify(g),s:'play',t:Date.now()})}

@@ -32,6 +32,12 @@ function wantsMoreTricks(state: GameState, seatIndex: number): 'avoid' | 'need' 
       return 'avoid';
     case '1:bilbo':
       return tricks < 3 ? 'need' : 'avoid';
+    // CH3: Merry phải có ít nhất 1 trick NHƯNG ít hơn Frodo — đạt rồi thì tránh ăn thêm.
+    case '3:merry': {
+      const frodo = state.seats.find((s) => s.characterId === 'frodo');
+      const frodoTricks = frodo?.wonTricks.length ?? 0;
+      return tricks < 1 ? 'need' : tricks < frodoTricks ? 'avoid' : 'neutral';
+    }
     case '2:merry':
     case '9:samwise':
       return tricks < 1 ? 'need' : tricks >= 2 ? 'avoid' : 'neutral';
