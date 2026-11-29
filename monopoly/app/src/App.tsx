@@ -2126,7 +2126,7 @@ export default function App() {
     return (
       <div className="min-h-screen bg-[radial-gradient(ellipse_at_center,_#103D35_0%,_#08221E_75%,_#051613_100%)] text-slate-100 flex flex-col">
         <header className="border-b border-white/10 bg-[#071D19]/85 backdrop-blur-md">
-          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
+          <div className="max-w-[1800px] mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 whitespace-nowrap shrink-0">
               <div className="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold">
                 <Compass className="w-4 h-4" />
@@ -2208,7 +2208,7 @@ export default function App() {
           </div>
         </header>
 
-        <main className="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-[260px_1fr_260px] gap-4 items-center">
+        <main className="flex-1 max-w-[1800px] w-full mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-[260px_1fr_260px] gap-4 items-center">
           <div className="hidden lg:flex flex-col gap-4">
             {leftOnline.map((p) => (
               <PlayerPanel
@@ -2459,7 +2459,7 @@ export default function App() {
     <div className="min-h-screen bg-[radial-gradient(ellipse_at_center,_#103D35_0%,_#08221E_75%,_#051613_100%)] text-slate-100 flex flex-col">
       {/* Compact Game Top Bar */}
       <header className="border-b border-white/10 bg-[#071D19]/85 backdrop-blur-md">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
+        <div className="max-w-[1800px] mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
             <div className="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold">
               <Compass className="w-4 h-4" />
@@ -2530,7 +2530,7 @@ export default function App() {
       </header>
 
       {/* Main Arena: Left Players | Central 9x9 Board | Right Players */}
-      <main className="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-[260px_1fr_260px] gap-4 items-center">
+      <main className="flex-1 max-w-[1800px] w-full mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-[260px_1fr_260px] gap-4 items-center">
         {/* Left Player Column (Desktop) */}
         <div className="hidden lg:flex flex-col gap-4">
           {leftPlayers.map((p) => (

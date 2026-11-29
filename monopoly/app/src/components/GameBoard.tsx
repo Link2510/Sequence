@@ -99,7 +99,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   });
 
   return (
-    <div className="w-full max-w-[780px] aspect-square mx-auto rounded-2xl p-2 sm:p-3 bg-[#0C312B] border border-emerald-400/20 shadow-2xl">
+    <div
+      style={{ maxWidth: 'calc(100vh - 80px)' }}
+      className="w-full aspect-square mx-auto rounded-2xl p-2 sm:p-3 bg-[#0C312B] border border-emerald-400/20 shadow-2xl"
+    >
       <div className="grid grid-cols-9 grid-rows-9 gap-1 sm:gap-1.5 w-full h-full">
         {/* 32 Perimeter Tiles */}
         {BOARD_TILES.map((tile) => {
