@@ -20,8 +20,8 @@
     "lotr-fotr-rooms": {
       "tour-rooms": {
         "lobby": {
+          ".read": "auth != null",
           "$code": {
-            ".read": "auth != null",
             ".write": "auth != null"
           }
         },
