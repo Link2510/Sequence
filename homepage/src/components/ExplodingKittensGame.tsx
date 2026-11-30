@@ -1,217 +1,127 @@
-import React, { useEffect, useState } from 'react';
-import {
-  ArrowLeft,
-  Bomb,
-  Eye,
-  Flame,
-  Hand,
-  RotateCcw,
-  ShieldCheck,
-  Shuffle,
-  SkipForward,
-  Swords,
-} from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Eye, Flame, RotateCcw, Shield, Shuffle, SkipForward, Zap } from 'lucide-react';
 
-type CardKind =
-  | 'bomb'
-  | 'defuse'
-  | 'attack'
-  | 'skip'
-  | 'see_future'
-  | 'shuffle'
-  | 'favor'
-  | 'cat_melon'
-  | 'cat_taco';
+type CardType =
+  | 'MEO_NO'
+  | 'GO_BOM'
+  | 'BO_LUOT'
+  | 'TAN_CONG'
+  | 'XAO_BAI'
+  | 'TIEN_TRI'
+  | 'CUOP_BAI'
+  | 'MEO_THUONG';
 
-interface KittenCard {
+interface GameCard {
   uid: string;
-  kind: CardKind;
+  type: CardType;
   label: string;
-  detail: string;
+  hint: string;
+  accent: string;
 }
 
-interface PlayerSeat {
-  id: number;
+interface PlayerState {
+  id: 'you' | 'bot1' | 'bot2';
   name: string;
   isBot: boolean;
   alive: boolean;
-  hand: KittenCard[];
+  hand: GameCard[];
 }
 
-interface MeoNoState {
-  players: PlayerSeat[];
-  deck: KittenCard[];
-  discard: KittenCard[];
-  currentTurn: number;
-  turnsRemaining: number;
-  phase: 'PLAYING' | 'DEFUSING' | 'GAME_OVER';
-  winnerId: number | null;
-  lastLog: string;
-  futureCards: KittenCard[] | null;
-}
+type MatchPhase = 'TITLE_MENU' | 'PLAYING' | 'DEFUSE_PLACEMENT' | 'GAME_OVER';
 
-const CARD_META: Record<CardKind, { label: string; detail: string; accent: string }> = {
-  bomb: {
-    label: 'Mèo Nổ',
-    detail: 'Rút trúng sẽ bị loại ngay nếu không có Gỡ Bom.',
+const CARD_META: Record<CardType, { label: string; hint: string; accent: string }> = {
+  MEO_NO: {
+    label: 'Mèo Nổ!',
+    hint: 'Phát nổ nếu không có Gỡ Bom',
     accent: '#EF4444',
   },
-  defuse: {
+  GO_BOM: {
     label: 'Gỡ Bom',
-    detail: 'Vô hiệu hóa 1 lá Mèo Nổ và giấu lại vào chồng bài.',
-    accent: '#22C55E',
-  },
-  attack: {
-    label: 'Tấn Công',
-    detail: 'Kết thúc lượt không cần rút bài, dồn 2 lượt cho người kế tiếp.',
-    accent: '#F97316',
-  },
-  skip: {
-    label: 'Bỏ Lượt',
-    detail: 'Kết thúc lượt ngay mà không phải rút bài.',
-    accent: '#38BDF8',
-  },
-  see_future: {
-    label: 'Xem Tương Lai',
-    detail: 'Soi trước 3 lá bài trên cùng của chồng bài rút.',
-    accent: '#A855F7',
-  },
-  shuffle: {
-    label: 'Xáo Bài',
-    detail: 'Trộn ngẫu nhiên lại toàn bộ chồng bài rút.',
-    accent: '#E5A93B',
-  },
-  favor: {
-    label: 'Cướp Bài',
-    detail: 'Lấy ngẫu nhiên 1 lá bài từ một đối thủ còn sống.',
-    accent: '#EC4899',
-  },
-  cat_melon: {
-    label: 'Mèo Dưa Hấu',
-    detail: 'Đánh 2 lá giống nhau để cướp 1 lá của đối thủ.',
+    hint: 'Vô hiệu hóa Mèo Nổ và đặt lại vào bộ bài',
     accent: '#10B981',
   },
-  cat_taco: {
-    label: 'Mèo Khoai Tây',
-    detail: 'Đánh 2 lá giống nhau để cướp 1 lá của đối thủ.',
+  BO_LUOT: {
+    label: 'Bỏ Lượt',
+    hint: 'Kết thúc lượt ngay không cần rút bài',
+    accent: '#38BDF8',
+  },
+  TAN_CONG: {
+    label: 'Tấn Công',
+    hint: 'Không cần rút và ép người kế rút 2 lượt',
     accent: '#F59E0B',
+  },
+  XAO_BAI: {
+    label: 'Xáo Bài',
+    hint: 'Trộn ngẫu nhiên chồng bài rút',
+    accent: '#A78BFA',
+  },
+  TIEN_TRI: {
+    label: 'Tiên Tri',
+    hint: 'Xem bí mật 3 lá trên cùng chồng bài',
+    accent: '#E5A93B',
+  },
+  CUOP_BAI: {
+    label: 'Cướp Bài',
+    hint: 'Lấy ngẫu nhiên 1 lá từ đối thủ còn sống',
+    accent: '#EC4899',
+  },
+  MEO_THUONG: {
+    label: 'Mèo Dưa Hấu',
+    hint: 'Giữ trên tay làm mồi nhử hoặc phòng thủ cướp bài',
+    accent: '#94A3B8',
   },
 };
 
-function makeCard(kind: CardKind, idx: number): KittenCard {
-  const m = CARD_META[kind];
+function createCard(type: CardType, index: number): GameCard {
+  const meta = CARD_META[type];
   return {
-    uid: `${kind}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
-    kind,
-    label: m.label,
-    detail: m.detail,
+    uid: `${type}-${index}-${Math.random().toString(36).slice(2, 6)}`,
+    type,
+    ...meta,
   };
 }
 
-function shuffleList<T>(items: T[]): T[] {
-  const arr = [...items];
-  for (let i = arr.length - 1; i > 0; i--) {
+function shuffleArray<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
+    [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  return arr;
+  return copy;
 }
 
-function createInitialGame(): MeoNoState {
-  const actionPool: CardKind[] = [
-    'attack',
-    'attack',
-    'attack',
-    'attack',
-    'skip',
-    'skip',
-    'skip',
-    'skip',
-    'see_future',
-    'see_future',
-    'see_future',
-    'see_future',
-    'shuffle',
-    'shuffle',
-    'shuffle',
-    'favor',
-    'favor',
-    'favor',
-    'cat_melon',
-    'cat_melon',
-    'cat_melon',
-    'cat_melon',
-    'cat_taco',
-    'cat_taco',
-    'cat_taco',
-    'cat_taco',
+function buildInitialGame() {
+  const basePool: CardType[] = [
+    'BO_LUOT', 'BO_LUOT', 'BO_LUOT', 'BO_LUOT',
+    'TAN_CONG', 'TAN_CONG', 'TAN_CONG',
+    'XAO_BAI', 'XAO_BAI', 'XAO_BAI',
+    'TIEN_TRI', 'TIEN_TRI', 'TIEN_TRI', 'TIEN_TRI',
+    'CUOP_BAI', 'CUOP_BAI', 'CUOP_BAI',
+    'MEO_THUONG', 'MEO_THUONG', 'MEO_THUONG', 'MEO_THUONG', 'MEO_THUONG',
+    'GO_BOM', 'GO_BOM',
   ];
 
-  let poolCards = shuffleList(actionPool.map((k, i) => makeCard(k, i)));
+  const shuffledBase = shuffleArray(basePool.map((type, idx) => createCard(type, idx)));
 
-  const names = ['Bạn', 'Mèo Đen (AI)', 'Mèo Mướp (AI)', 'Mèo Tam Thể (AI)'];
-  const players: PlayerSeat[] = names.map((name, idx) => {
-    const startingFour = poolCards.slice(0, 4);
-    poolCards = poolCards.slice(4);
-    return {
-      id: idx,
-      name,
-      isBot: idx !== 0,
-      alive: true,
-      hand: [makeCard('defuse', idx), ...startingFour],
-    };
-  });
+  const dealHand = (start: number): GameCard[] => [
+    createCard('GO_BOM', 100 + start),
+    ...shuffledBase.slice(start * 4, start * 4 + 4),
+  ];
 
-  // Add 2 extra defuses & 3 Exploding Kittens for 4 players
-  const deckCards = shuffleList([
-    ...poolCards,
-    makeCard('defuse', 91),
-    makeCard('defuse', 92),
-    makeCard('bomb', 101),
-    makeCard('bomb', 102),
-    makeCard('bomb', 103),
+  const players: PlayerState[] = [
+    { id: 'you', name: 'Bạn', isBot: false, alive: true, hand: dealHand(0) },
+    { id: 'bot1', name: 'Bot Bông', isBot: true, alive: true, hand: dealHand(1) },
+    { id: 'bot2', name: 'Bot Mướp', isBot: true, alive: true, hand: dealHand(2) },
+  ];
+
+  const remaining = shuffledBase.slice(12);
+  const deck = shuffleArray([
+    ...remaining,
+    createCard('MEO_NO', 901),
+    createCard('MEO_NO', 902),
   ]);
 
-  return {
-    players,
-    deck: deckCards,
-    discard: [],
-    currentTurn: 0,
-    turnsRemaining: 1,
-    phase: 'PLAYING',
-    winnerId: null,
-    lastLog: 'Ván đấu bắt đầu! Mỗi người có 1 lá Gỡ Bom và 4 lá chức năng.',
-    futureCards: null,
-  };
-}
-
-function findNextAlive(players: PlayerSeat[], fromIndex: number): number {
-  for (let offset = 1; offset <= players.length; offset++) {
-    const idx = (fromIndex + offset) % players.length;
-    if (players[idx].alive) return idx;
-  }
-  return fromIndex;
-}
-
-function renderCardIcon(kind: CardKind) {
-  switch (kind) {
-    case 'bomb':
-      return <Bomb className="w-5 h-5" />;
-    case 'defuse':
-      return <ShieldCheck className="w-5 h-5" />;
-    case 'attack':
-      return <Swords className="w-5 h-5" />;
-    case 'skip':
-      return <SkipForward className="w-5 h-5" />;
-    case 'see_future':
-      return <Eye className="w-5 h-5" />;
-    case 'shuffle':
-      return <Shuffle className="w-5 h-5" />;
-    case 'favor':
-      return <Hand className="w-5 h-5" />;
-    default:
-      return <Flame className="w-5 h-5" />;
-  }
+  return { players, deck };
 }
 
 interface ExplodingKittensGameProps {
@@ -219,579 +129,591 @@ interface ExplodingKittensGameProps {
 }
 
 export const ExplodingKittensGame: React.FC<ExplodingKittensGameProps> = ({ onLeave }) => {
-  const [game, setGame] = useState<MeoNoState>(() => createInitialGame());
+  const [phase, setPhase] = useState<MatchPhase>('TITLE_MENU');
+  const [players, setPlayers] = useState<PlayerState[]>([]);
+  const [deck, setDeck] = useState<GameCard[]>([]);
+  const [discardPile, setDiscardPile] = useState<GameCard[]>([]);
+  const [turnIndex, setTurnIndex] = useState(0);
+  const [drawsRemaining, setDrawsRemaining] = useState(1);
+  const [peekCards, setPeekCards] = useState<GameCard[] | null>(null);
+  const [pendingKitten, setPendingKitten] = useState<GameCard | null>(null);
+  const [actionLog, setActionLog] = useState<string>('Nhấn Bắt đầu để chia bài cho bàn 3 người.');
+  const botTimerRef = useRef<number | null>(null);
 
-  const handleRestart = () => {
-    setGame(createInitialGame());
-  };
-
-  const advanceAfterDrawOrSkip = (
-    prev: MeoNoState,
-    players: PlayerSeat[],
-    deck: KittenCard[],
-    discard: KittenCard[],
-    logText: string,
-    overrideNextTurns?: number
-  ): MeoNoState => {
-    const aliveList = players.filter((p) => p.alive);
-    if (aliveList.length === 1) {
-      return {
-        ...prev,
-        players,
-        deck,
-        discard,
-        phase: 'GAME_OVER',
-        winnerId: aliveList[0].id,
-        lastLog: `${aliveList[0].name} là người sống sót cuối cùng!`,
-        futureCards: null,
-      };
-    }
-
-    if (overrideNextTurns !== undefined) {
-      const nextSeat = findNextAlive(players, prev.currentTurn);
-      return {
-        ...prev,
-        players,
-        deck,
-        discard,
-        currentTurn: nextSeat,
-        turnsRemaining: overrideNextTurns,
-        phase: 'PLAYING',
-        lastLog: logText,
-        futureCards: null,
-      };
-    }
-
-    const currentAlive = players[prev.currentTurn]?.alive;
-    if (currentAlive && prev.turnsRemaining > 1) {
-      return {
-        ...prev,
-        players,
-        deck,
-        discard,
-        turnsRemaining: prev.turnsRemaining - 1,
-        phase: 'PLAYING',
-        lastLog: logText,
-        futureCards: null,
-      };
-    }
-
-    const nextSeat = findNextAlive(players, prev.currentTurn);
-    return {
-      ...prev,
-      players,
-      deck,
-      discard,
-      currentTurn: nextSeat,
-      turnsRemaining: 1,
-      phase: 'PLAYING',
-      lastLog: logText,
-      futureCards: null,
-    };
-  };
-
-  const drawFromDeckForSeat = (prev: MeoNoState, seatIndex: number): MeoNoState => {
-    if (prev.deck.length === 0) {
-      const aliveList = prev.players.filter((p) => p.alive);
-      return {
-        ...prev,
-        phase: 'GAME_OVER',
-        winnerId: aliveList[0]?.id ?? 0,
-        lastLog: 'Hết bài rút!',
-      };
-    }
-
-    const drawn = prev.deck[0];
-    const remainingDeck = prev.deck.slice(1);
-    const players = prev.players.map((p) => ({ ...p, hand: [...p.hand] }));
-    const actor = players[seatIndex];
-
-    if (drawn.kind === 'bomb') {
-      const defuseIdx = actor.hand.findIndex((c) => c.kind === 'defuse');
-      if (defuseIdx === -1) {
-        actor.alive = false;
-        const discard = [drawn, ...prev.discard];
-        return advanceAfterDrawOrSkip(
-          prev,
-          players,
-          remainingDeck,
-          discard,
-          `${actor.name} rút trúng Mèo Nổ và không có Gỡ Bom — đã bị loại!`
-        );
-      }
-
-      // Remove 1 Defuse
-      const [usedDefuse] = actor.hand.splice(defuseIdx, 1);
-      const discard = [usedDefuse, ...prev.discard];
-
-      if (seatIndex === 0) {
-        return {
-          ...prev,
-          players,
-          deck: remainingDeck,
-          discard,
-          phase: 'DEFUSING',
-          futureCards: null,
-          lastLog: 'Bạn rút trúng Mèo Nổ! Đã dùng 1 lá Gỡ Bom — hãy chọn vị trí giấu lại bom.',
-        };
-      }
-
-      // Bot inserts bomb at random position
-      const insertAt = Math.floor(Math.random() * (remainingDeck.length + 1));
-      const nextDeck = [...remainingDeck];
-      nextDeck.splice(insertAt, 0, drawn);
-
-      return advanceAfterDrawOrSkip(
-        prev,
-        players,
-        nextDeck,
-        discard,
-        `${actor.name} rút trúng Mèo Nổ nhưng đã dùng Gỡ Bom và giấu lại vào bộ bài.`
-      );
-    }
-
-    actor.hand.push(drawn);
-    return advanceAfterDrawOrSkip(
-      prev,
-      players,
-      remainingDeck,
-      prev.discard,
-      `${actor.name} rút 1 lá bài an toàn.`
-    );
-  };
-
-  const playCardForSeat = (prev: MeoNoState, seatIndex: number, cardUid: string): MeoNoState => {
-    const players = prev.players.map((p) => ({ ...p, hand: [...p.hand] }));
-    const actor = players[seatIndex];
-    const cardIdx = actor.hand.findIndex((c) => c.uid === cardUid);
-    if (cardIdx === -1) return prev;
-
-    const card = actor.hand[cardIdx];
-    if (card.kind === 'defuse' || card.kind === 'bomb') return prev;
-
-    if (card.kind === 'cat_melon' || card.kind === 'cat_taco') {
-      const secondIdx = actor.hand.findIndex(
-        (c, idx) => idx !== cardIdx && c.kind === card.kind
-      );
-      if (secondIdx === -1) return prev;
-
-      const indices = [cardIdx, secondIdx].sort((a, b) => b - a);
-      const removed: KittenCard[] = [];
-      for (const i of indices) {
-        removed.push(actor.hand.splice(i, 1)[0]);
-      }
-
-      const targets = players.filter((p) => p.id !== seatIndex && p.alive && p.hand.length > 0);
-      let log = `${actor.name} đánh bộ đôi ${card.label}`;
-      if (targets.length > 0) {
-        const target = targets[Math.floor(Math.random() * targets.length)];
-        const stealIdx = Math.floor(Math.random() * target.hand.length);
-        const [stolen] = target.hand.splice(stealIdx, 1);
-        actor.hand.push(stolen);
-        log += ` và lấy được 1 lá từ ${target.name}!`;
-      } else {
-        log += ` nhưng đối thủ không còn bài.`;
-      }
-
-      return {
-        ...prev,
-        players,
-        discard: [...removed, ...prev.discard],
-        lastLog: log,
-        futureCards: null,
-      };
-    }
-
-    actor.hand.splice(cardIdx, 1);
-    const discard = [card, ...prev.discard];
-
-    if (card.kind === 'skip') {
-      return advanceAfterDrawOrSkip(
-        prev,
-        players,
-        prev.deck,
-        discard,
-        `${actor.name} dùng Bỏ Lượt để kết thúc lượt không cần rút bài.`
-      );
-    }
-
-    if (card.kind === 'attack') {
-      const nextTurns = prev.turnsRemaining > 1 ? prev.turnsRemaining + 2 : 2;
-      return advanceAfterDrawOrSkip(
-        prev,
-        players,
-        prev.deck,
-        discard,
-        `${actor.name} đánh Tấn Công! Người kế tiếp phải đi ${nextTurns} lượt liên tiếp.`,
-        nextTurns
-      );
-    }
-
-    if (card.kind === 'shuffle') {
-      return {
-        ...prev,
-        players,
-        deck: shuffleList(prev.deck),
-        discard,
-        lastLog: `${actor.name} đã xáo lại chồng bài rút.`,
-        futureCards: null,
-      };
-    }
-
-    if (card.kind === 'see_future') {
-      return {
-        ...prev,
-        players,
-        discard,
-        lastLog: `${actor.name} dùng Xem Tương Lai để soi 3 lá trên cùng.`,
-        futureCards: seatIndex === 0 ? prev.deck.slice(0, 3) : null,
-      };
-    }
-
-    if (card.kind === 'favor') {
-      const targets = players.filter((p) => p.id !== seatIndex && p.alive && p.hand.length > 0);
-      let log = `${actor.name} dùng Cướp Bài`;
-      if (targets.length > 0) {
-        const target = targets[Math.floor(Math.random() * targets.length)];
-        const stealIdx = Math.floor(Math.random() * target.hand.length);
-        const [stolen] = target.hand.splice(stealIdx, 1);
-        actor.hand.push(stolen);
-        log += ` và lấy được 1 lá từ ${target.name}!`;
-      } else {
-        log += ` nhưng không ai có bài.`;
-      }
-      return {
-        ...prev,
-        players,
-        discard,
-        lastLog: log,
-        futureCards: null,
-      };
-    }
-
-    return prev;
-  };
-
-  // Bot turn automation
   useEffect(() => {
-    if (game.phase !== 'PLAYING') return;
-    const active = game.players[game.currentTurn];
-    if (!active || !active.isBot || !active.alive) return;
+    return () => {
+      if (botTimerRef.current !== null) {
+        window.clearTimeout(botTimerRef.current);
+      }
+    };
+  }, []);
 
-    const timer = setTimeout(() => {
-      setGame((prev) => {
-        if (prev.phase !== 'PLAYING') return prev;
-        const bot = prev.players[prev.currentTurn];
-        if (!bot || !bot.isBot || !bot.alive) return prev;
+  const startMatch = () => {
+    if (botTimerRef.current !== null) {
+      window.clearTimeout(botTimerRef.current);
+    }
+    const init = buildInitialGame();
+    setPlayers(init.players);
+    setDeck(init.deck);
+    setDiscardPile([]);
+    setTurnIndex(0);
+    setDrawsRemaining(1);
+    setPeekCards(null);
+    setPendingKitten(null);
+    setActionLog('Ván đấu bắt đầu! Mỗi người có 1 lá Gỡ Bom và 4 lá hành động. Lượt của Bạn.');
+    setPhase('PLAYING');
+  };
 
-        // Simple smart bot: if deck is small (< 8), prefer Skip or Attack
-        const deckTight = prev.deck.length <= 8;
-        if (deckTight) {
-          const escapeCard = bot.hand.find((c) => c.kind === 'attack' || c.kind === 'skip');
-          if (escapeCard) {
-            return playCardForSeat(prev, bot.id, escapeCard.uid);
-          }
+  const getNextAliveIndex = (currentIdx: number, roster: PlayerState[]) => {
+    for (let step = 1; step <= roster.length; step++) {
+      const candidate = (currentIdx + step) % roster.length;
+      if (roster[candidate]?.alive) return candidate;
+    }
+    return currentIdx;
+  };
+
+  const checkWinner = (roster: PlayerState[]) => {
+    const alive = roster.filter((p) => p.alive);
+    if (alive.length <= 1) {
+      setPhase('GAME_OVER');
+      if (alive[0]?.id === 'you') {
+        setActionLog('Chúc mừng! Bạn là người sống sót cuối cùng trên bàn Mèo Nổ.');
+      } else {
+        setActionLog(`${alive[0]?.name ?? 'Đối thủ'} đã trụ lại cuối cùng và thắng ván đấu.`);
+      }
+      return true;
+    }
+    return false;
+  };
+
+  const advanceTurn = (
+    roster: PlayerState[],
+    currentIdx: number,
+    nextDraws = 1,
+  ) => {
+    if (checkWinner(roster)) return;
+    const nextIdx = getNextAliveIndex(currentIdx, roster);
+    setTurnIndex(nextIdx);
+    setDrawsRemaining(nextDraws);
+  };
+
+  const handleDrawCard = (actorIndex: number, currentPlayers = players, currentDeck = deck) => {
+    if (currentDeck.length === 0) {
+      setPhase('GAME_OVER');
+      setActionLog('Chồng bài đã hết — ván đấu kết thúc hòa.');
+      return;
+    }
+
+    const drawn = currentDeck[0];
+    const nextDeck = currentDeck.slice(1);
+    const actor = currentPlayers[actorIndex];
+
+    if (drawn.type === 'MEO_NO') {
+      const defuseIdx = actor.hand.findIndex((c) => c.type === 'GO_BOM');
+      if (defuseIdx >= 0) {
+        const defuseCard = actor.hand[defuseIdx];
+        const nextHand = actor.hand.filter((_, i) => i !== defuseIdx);
+        const updatedPlayers = currentPlayers.map((p, i) =>
+          i === actorIndex ? { ...p, hand: nextHand } : p,
+        );
+        setPlayers(updatedPlayers);
+        setDiscardPile((prev) => [defuseCard, ...prev]);
+        setDeck(nextDeck);
+
+        if (!actor.isBot) {
+          setPendingKitten(drawn);
+          setPhase('DEFUSE_PLACEMENT');
+          setActionLog('Bạn rút trúng Mèo Nổ nhưng đã dùng Gỡ Bom! Hãy chọn vị trí nhét lại Mèo Nổ.');
+          return;
         }
 
-        // Occasionally play Favor or Cat pair or See Future
-        if (Math.random() < 0.45) {
-          const favor = bot.hand.find((c) => c.kind === 'favor');
-          if (favor) return playCardForSeat(prev, bot.id, favor.uid);
-
-          const melonCount = bot.hand.filter((c) => c.kind === 'cat_melon').length;
-          if (melonCount >= 2) {
-            const c = bot.hand.find((x) => x.kind === 'cat_melon')!;
-            return playCardForSeat(prev, bot.id, c.uid);
-          }
+        const insertAt = Math.floor(Math.random() * (nextDeck.length + 1));
+        const deckWithKitten = [...nextDeck];
+        deckWithKitten.splice(insertAt, 0, drawn);
+        setDeck(deckWithKitten);
+        setActionLog(`${actor.name} rút trúng Mèo Nổ, dùng Gỡ Bom và giấu lại vào chồng bài!`);
+        if (drawsRemaining > 1) {
+          setDrawsRemaining((d) => d - 1);
+        } else {
+          advanceTurn(updatedPlayers, actorIndex, 1);
         }
+        return;
+      }
 
-        return drawFromDeckForSeat(prev, bot.id);
-      });
+      const updatedPlayers = currentPlayers.map((p, i) =>
+        i === actorIndex ? { ...p, alive: false } : p,
+      );
+      setPlayers(updatedPlayers);
+      setDeck(nextDeck);
+      setDiscardPile((prev) => [drawn, ...prev]);
+      setActionLog(`${actor.name} không có Gỡ Bom và đã phát nổ!`);
+      advanceTurn(updatedPlayers, actorIndex, 1);
+      return;
+    }
+
+    const updatedPlayers = currentPlayers.map((p, i) =>
+      i === actorIndex ? { ...p, hand: [...p.hand, drawn] } : p,
+    );
+    setPlayers(updatedPlayers);
+    setDeck(nextDeck);
+    setActionLog(
+      actor.isBot
+        ? `${actor.name} rút 1 lá an toàn.`
+        : `Bạn rút được lá "${drawn.label}" an toàn.`,
+    );
+
+    if (drawsRemaining > 1) {
+      setDrawsRemaining((d) => d - 1);
+    } else {
+      advanceTurn(updatedPlayers, actorIndex, 1);
+    }
+  };
+
+  const handlePlaceKitten = (position: 'top' | 'middle' | 'bottom') => {
+    if (!pendingKitten) return;
+    const nextDeck = [...deck];
+    if (position === 'top') {
+      nextDeck.unshift(pendingKitten);
+    } else if (position === 'bottom') {
+      nextDeck.push(pendingKitten);
+    } else {
+      const mid = Math.floor(nextDeck.length / 2);
+      nextDeck.splice(mid, 0, pendingKitten);
+    }
+    setDeck(nextDeck);
+    setPendingKitten(null);
+    setPhase('PLAYING');
+    setActionLog('Bạn đã giấu lại Mèo Nổ vào chồng bài.');
+    if (drawsRemaining > 1) {
+      setDrawsRemaining((d) => d - 1);
+    } else {
+      advanceTurn(players, 0, 1);
+    }
+  };
+
+  const handlePlayCard = (card: GameCard) => {
+    if (phase !== 'PLAYING' || turnIndex !== 0) return;
+    const you = players[0];
+    if (!you || !you.alive) return;
+    if (card.type === 'GO_BOM' || card.type === 'MEO_THUONG') return;
+
+    setPeekCards(null);
+    const nextHand = you.hand.filter((c) => c.uid !== card.uid);
+    let updatedPlayers = players.map((p, i) => (i === 0 ? { ...p, hand: nextHand } : p));
+    setDiscardPile((prev) => [card, ...prev]);
+
+    if (card.type === 'TIEN_TRI') {
+      setPlayers(updatedPlayers);
+      setPeekCards(deck.slice(0, 3));
+      setActionLog('Bạn dùng Tiên Tri để soi 3 lá trên cùng chồng bài.');
+      return;
+    }
+
+    if (card.type === 'XAO_BAI') {
+      setPlayers(updatedPlayers);
+      setDeck((prev) => shuffleArray(prev));
+      setActionLog('Bạn đã Xáo Bài trộn ngẫu nhiên chồng bài rút.');
+      return;
+    }
+
+    if (card.type === 'CUOP_BAI') {
+      const targets = updatedPlayers.filter((p, idx) => idx !== 0 && p.alive && p.hand.length > 0);
+      if (targets.length > 0) {
+        const target = targets[Math.floor(Math.random() * targets.length)];
+        const stolenIdx = Math.floor(Math.random() * target.hand.length);
+        const stolen = target.hand[stolenIdx];
+        updatedPlayers = updatedPlayers.map((p) => {
+          if (p.id === target.id) {
+            return { ...p, hand: p.hand.filter((_, i) => i !== stolenIdx) };
+          }
+          if (p.id === 'you') {
+            return { ...p, hand: [...p.hand, stolen] };
+          }
+          return p;
+        });
+        setActionLog(`Bạn dùng Cướp Bài lấy được "${stolen.label}" từ ${target.name}.`);
+      } else {
+        setActionLog('Không có đối thủ nào còn bài để cướp.');
+      }
+      setPlayers(updatedPlayers);
+      return;
+    }
+
+    if (card.type === 'BO_LUOT') {
+      setPlayers(updatedPlayers);
+      setActionLog('Bạn đánh Bỏ Lượt, thoát khỏi 1 lần rút bài.');
+      if (drawsRemaining > 1) {
+        setDrawsRemaining((d) => d - 1);
+      } else {
+        advanceTurn(updatedPlayers, 0, 1);
+      }
+      return;
+    }
+
+    if (card.type === 'TAN_CONG') {
+      setPlayers(updatedPlayers);
+      const nextDraws = drawsRemaining > 1 ? drawsRemaining + 2 : 2;
+      setActionLog(`Bạn đánh Tấn Công! Người kế tiếp phải rút ${nextDraws} lượt.`);
+      advanceTurn(updatedPlayers, 0, nextDraws);
+    }
+  };
+
+  useEffect(() => {
+    if (phase !== 'PLAYING') return;
+    const activePlayer = players[turnIndex];
+    if (!activePlayer || !activePlayer.isBot || !activePlayer.alive) return;
+
+    botTimerRef.current = window.setTimeout(() => {
+      const skipIdx = activePlayer.hand.findIndex(
+        (c) => c.type === 'BO_LUOT' || c.type === 'TAN_CONG',
+      );
+      if (skipIdx >= 0 && deck.length <= 8 && Math.random() < 0.5) {
+        const played = activePlayer.hand[skipIdx];
+        const nextHand = activePlayer.hand.filter((_, i) => i !== skipIdx);
+        const updatedPlayers = players.map((p, i) =>
+          i === turnIndex ? { ...p, hand: nextHand } : p,
+        );
+        setPlayers(updatedPlayers);
+        setDiscardPile((prev) => [played, ...prev]);
+
+        if (played.type === 'TAN_CONG') {
+          const nextDraws = drawsRemaining > 1 ? drawsRemaining + 2 : 2;
+          setActionLog(`${activePlayer.name} đánh Tấn Công! Người kế tiếp rút ${nextDraws} lượt.`);
+          advanceTurn(updatedPlayers, turnIndex, nextDraws);
+          return;
+        }
+        setActionLog(`${activePlayer.name} đánh Bỏ Lượt.`);
+        if (drawsRemaining > 1) {
+          setDrawsRemaining((d) => d - 1);
+        } else {
+          advanceTurn(updatedPlayers, turnIndex, 1);
+        }
+        return;
+      }
+
+      handleDrawCard(turnIndex);
     }, 700);
 
-    return () => clearTimeout(timer);
-  }, [game.phase, game.currentTurn, game.turnsRemaining, game.deck.length]);
+    return () => {
+      if (botTimerRef.current !== null) {
+        window.clearTimeout(botTimerRef.current);
+      }
+    };
+  });
 
-  const handleInsertBomb = (position: 'top' | 'second' | 'random' | 'bottom') => {
-    setGame((prev) => {
-      if (prev.phase !== 'DEFUSING') return prev;
-      const nextDeck = [...prev.deck];
-      const bomb = makeCard('bomb', Date.now());
-      let idx = 0;
-      if (position === 'top') idx = 0;
-      else if (position === 'second') idx = Math.min(1, nextDeck.length);
-      else if (position === 'bottom') idx = nextDeck.length;
-      else idx = Math.floor(Math.random() * (nextDeck.length + 1));
+  if (phase === 'TITLE_MENU') {
+    return (
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
+        <button
+          type="button"
+          onClick={onLeave}
+          className="inline-flex min-h-[40px] items-center gap-2 text-sm font-medium text-[#E5B85C] hover:text-[#F5EFE0] transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Quay lại Sảnh BoardGameAce
+        </button>
 
-      nextDeck.splice(idx, 0, bomb);
-      return advanceAfterDrawOrSkip(
-        prev,
-        prev.players,
-        nextDeck,
-        prev.discard,
-        'Bạn đã gỡ bom thành công và giấu lại Mèo Nổ vào chồng bài!'
-      );
-    });
-  };
-
-  const human = game.players[0];
-  const isMyTurn = game.phase === 'PLAYING' && game.currentTurn === 0 && human.alive;
-  const melonCount = human.hand.filter((c) => c.kind === 'cat_melon').length;
-  const tacoCount = human.hand.filter((c) => c.kind === 'cat_taco').length;
-
-  return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F5EFE0]/10 pb-4">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onLeave}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#151D18] hover:bg-[#1E2B23] border border-[#F5EFE0]/15 text-xs sm:text-sm text-[#F5EFE0] transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Quay Lại Kho Game
-          </button>
+        <div className="mt-6 rounded-2xl border border-[#F5EFE0]/15 bg-[#151D18] p-6 sm:p-8 space-y-6">
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F5EFE0]">
-              Mèo Nổ — Đấu Với AI
+            <div className="text-xs font-medium text-[#E5B85C]">
+              Bàn Chơi Nhanh · 1 Người vs 2 Bot AI
+            </div>
+            <h1 className="mt-2 font-display text-3xl sm:text-4xl font-bold text-[#F5EFE0]">
+              Mèo Nổ — Đấu Trí Né Bom
             </h1>
-            <p className="text-xs text-[#ABA494]">
-              Rút bài an toàn, giữ lá Gỡ Bom và sống sót sau cùng.
+            <p className="mt-3 text-sm sm:text-base text-[#C7C0B0] leading-relaxed">
+              Rút bài cuối lượt để đi tiếp, sử dụng Tiên Tri để soi 3 lá trên cùng, Xáo Bài khi
+              nghi ngờ có Mèo Nổ hoặc tung Tấn Công đẩy lượt sang Bot Bông và Bot Mướp.
             </p>
           </div>
+
+          <div className="grid sm:grid-cols-3 gap-4 border-y border-[#F5EFE0]/10 py-5 text-xs text-[#C7C0B0]">
+            <div>
+              <div className="font-semibold text-[#F5EFE0]">Gỡ Bom (Defuse)</div>
+              <p className="mt-1">Cứu mạng 1 lần khi rút trúng Mèo Nổ và chọn vị trí giấu lại.</p>
+            </div>
+            <div>
+              <div className="font-semibold text-[#F5EFE0]">Tấn Công &amp; Bỏ Lượt</div>
+              <p className="mt-1">Thoát rút bài cuối lượt, Tấn Công ép người sau rút 2 lá.</p>
+            </div>
+            <div>
+              <div className="font-semibold text-[#F5EFE0]">Tiên Tri &amp; Cướp Bài</div>
+              <p className="mt-1">Xem trước 3 lá trên cùng hoặc rút trộm 1 lá từ đối thủ.</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={startMatch}
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#E5A93B] hover:bg-[#F0B84D] text-[#111713] text-sm font-bold transition-colors cursor-pointer"
+          >
+            <Flame className="w-4 h-4" />
+            Bắt Đầu Ván Đấu Ngay
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const you = players[0];
+  const bots = players.slice(1);
+  const isYourTurn = phase === 'PLAYING' && turnIndex === 0 && you?.alive;
+  const topDiscard = discardPile[0];
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F5EFE0]/10 pb-4">
+        <button
+          type="button"
+          onClick={onLeave}
+          className="inline-flex min-h-[40px] items-center gap-2 text-sm font-medium text-[#E5B85C] hover:text-[#F5EFE0] transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Về Sảnh Chính
+        </button>
+
+        <div className="flex items-center gap-4 text-xs sm:text-sm">
+          <span className="font-mono text-[#E5B85C] tabular-nums">
+            Chồng bài: {deck.length} lá
+          </span>
+          <span aria-hidden="true" className="text-[#F5EFE0]/20">
+            ·
+          </span>
+          <span className="font-semibold text-[#F5EFE0]">
+            {phase === 'GAME_OVER'
+              ? 'Kết thúc ván'
+              : `Lượt: ${players[turnIndex]?.name ?? ''} (Rút ${drawsRemaining})`}
+          </span>
         </div>
 
         <button
           type="button"
-          onClick={handleRestart}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#E5A93B] hover:bg-[#F0B84D] text-[#111713] text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+          onClick={startMatch}
+          className="inline-flex min-h-[40px] items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#F5EFE0]/15 bg-[#151D18] hover:border-[#E5A93B]/60 text-xs font-semibold text-[#F5EFE0] transition-colors cursor-pointer"
         >
-          <RotateCcw className="w-4 h-4" />
-          Chơi Ván Mới
+          <RotateCcw className="w-3.5 h-3.5" />
+          Chơi Lại
         </button>
       </div>
 
-      {/* Opponent Seats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {game.players.slice(1).map((bot) => {
-          const isTurn = game.currentTurn === bot.id && game.phase === 'PLAYING';
+      <div className="grid grid-cols-2 gap-4">
+        {bots.map((bot, idx) => {
+          const botRealIdx = idx + 1;
+          const isTurn = phase === 'PLAYING' && turnIndex === botRealIdx && bot.alive;
           return (
             <div
               key={bot.id}
-              className={`rounded-2xl p-4 border transition-colors ${
+              className={`rounded-xl border p-4 transition-colors ${
                 !bot.alive
-                  ? 'bg-[#121614] border-[#F5EFE0]/5 opacity-55'
+                  ? 'border-[#EF4444]/30 bg-[#1B1212] opacity-70'
                   : isTurn
-                  ? 'bg-[#1B2720] border-[#E5A93B]'
-                  : 'bg-[#151D18] border-[#F5EFE0]/12'
+                    ? 'border-[#E5A93B] bg-[#1A251E]'
+                    : 'border-[#F5EFE0]/10 bg-[#151D18]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-sm text-[#F5EFE0]">{bot.name}</span>
-                <span className="text-xs font-mono tabular-nums text-[#E5B85C]">
-                  {bot.alive ? `${bot.hand.length} lá` : 'Đã nổ'}
+                <span className="text-xs font-medium text-[#E5B85C]">
+                  {!bot.alive ? 'Đã nổ' : isTurn ? 'Đang suy nghĩ...' : 'Đang chờ'}
                 </span>
               </div>
-              <div className="text-xs text-[#ABA494] mt-1">
-                {!bot.alive
-                  ? 'Bị loại bởi Mèo Nổ'
-                  : isTurn
-                  ? `Đang suy nghĩ... (${game.turnsRemaining} lượt)`
-                  : 'Đang chờ lượt'}
+              <div className="mt-2 font-mono text-xs text-[#ABA494] tabular-nums">
+                {bot.alive ? `Còn ${bot.hand.length} lá trên tay` : 'Bị loại khỏi bàn'}
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* Center Table: Deck + Action Log + Future Peek */}
-      <div className="bg-[#151D18] border border-[#F5EFE0]/12 rounded-2xl p-6 grid md:grid-cols-12 gap-6 items-center">
-        <div className="md:col-span-5 flex items-center gap-5">
+      <div className="rounded-2xl border border-[#F5EFE0]/12 bg-[#131C17] p-6 space-y-5">
+        <div className="text-center text-sm font-medium text-[#E5B85C]" role="status">
+          {actionLog}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-6">
           <button
             type="button"
-            disabled={!isMyTurn}
-            onClick={() => setGame((prev) => drawFromDeckForSeat(prev, 0))}
-            className={`w-36 aspect-[3/4] rounded-2xl border-2 flex flex-col items-center justify-center gap-2 p-4 text-center transition-transform ${
-              isMyTurn
-                ? 'bg-[#1D2B22] border-[#E5A93B] hover:-translate-y-1 cursor-pointer text-[#F5EFE0]'
-                : 'bg-[#111813] border-[#F5EFE0]/15 opacity-60 cursor-not-allowed text-[#ABA494]'
+            disabled={!isYourTurn}
+            onClick={() => handleDrawCard(0)}
+            className={`w-40 h-52 rounded-xl border-2 p-4 flex flex-col items-center justify-between text-center transition-transform ${
+              isYourTurn
+                ? 'border-[#E5A93B] bg-[#1C2A22] hover:-translate-y-1 cursor-pointer'
+                : 'border-[#F5EFE0]/15 bg-[#151D18] opacity-60 cursor-not-allowed'
             }`}
           >
-            <Bomb className="w-8 h-8 text-[#E5A93B]" />
-            <span className="font-display text-lg font-bold">Rút Bài</span>
-            <span className="font-mono text-xs tabular-nums text-[#E5B85C]">
-              Còn {game.deck.length} lá
+            <span className="text-xs font-semibold text-[#E5B85C]">CHỒNG BÀI RÚT</span>
+            <div className="font-mono text-3xl font-bold text-[#F5EFE0] tabular-nums">
+              {deck.length}
+            </div>
+            <span className="text-xs font-semibold text-[#F5EFE0]">
+              {isYourTurn ? `Nhấn để rút (${drawsRemaining})` : 'Đợi lượt'}
             </span>
           </button>
 
-          <div className="space-y-2 text-xs text-[#C7C0B0]">
-            <div className="font-semibold text-[#F5EFE0] text-sm">
-              {game.phase === 'GAME_OVER'
-                ? 'Kết thúc ván đấu'
-                : game.currentTurn === 0
-                ? `Lượt của bạn (${game.turnsRemaining} lượt)`
-                : `Lượt của ${game.players[game.currentTurn].name}`}
-            </div>
-            <p className="leading-relaxed">
-              Đánh các lá chức năng tùy ý rồi bấm <strong>Rút Bài</strong> để kết thúc lượt.
-            </p>
-            {game.discard[0] && (
-              <div className="text-[#ABA494]">
-                Vừa đánh: <span className="text-[#E5B85C]">{game.discard[0].label}</span>
-              </div>
+          <div className="w-40 h-52 rounded-xl border border-[#F5EFE0]/15 bg-[#151D18] p-4 flex flex-col items-center justify-between text-center">
+            <span className="text-xs font-medium text-[#ABA494]">BÀI ĐÃ ĐÁNH</span>
+            {topDiscard ? (
+              <>
+                <span className="text-base font-bold" style={{ color: topDiscard.accent }}>
+                  {topDiscard.label}
+                </span>
+                <span className="text-xs text-[#C7C0B0] leading-snug">{topDiscard.hint}</span>
+              </>
+            ) : (
+              <span className="my-auto text-xs text-[#7A7567]">Chưa có lá nào</span>
             )}
           </div>
         </div>
 
-        <div className="md:col-span-7 space-y-3">
-          <div className="bg-[#0E1411] border border-[#F5EFE0]/10 rounded-xl p-4 text-sm text-[#F5EFE0] leading-relaxed">
-            {game.lastLog}
-          </div>
-
-          {game.futureCards && (
-            <div className="bg-[#1A1626] border border-[#A855F7]/40 rounded-xl p-4 space-y-2">
-              <div className="text-xs font-semibold text-[#D8B4FE]">
-                Xem Tương Lai — 3 lá trên cùng (từ trên xuống dưới):
+        {peekCards && (
+          <div className="rounded-xl border border-[#E5A93B]/40 bg-[#19231D] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#E5B85C]">
+                <Eye className="w-4 h-4" />
+                <span>3 lá trên cùng chồng bài (từ trên xuống dưới)</span>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {game.futureCards.map((c, idx) => (
-                  <div
-                    key={c.uid}
-                    className="px-3 py-1.5 rounded-lg bg-[#0E1411] border border-[#F5EFE0]/15 text-xs text-[#F5EFE0]"
-                  >
-                    #{idx + 1}: {c.label}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Defuse Position Picker */}
-      {game.phase === 'DEFUSING' && (
-        <div className="bg-[#1B271E] border border-[#22C55E]/50 rounded-2xl p-6 space-y-4">
-          <div className="space-y-1">
-            <h2 className="font-display text-xl font-bold text-[#F5EFE0]">
-              Gỡ Bom Thành Công! Chọn Vị Trí Giấu Lại Mèo Nổ
-            </h2>
-            <p className="text-xs sm:text-sm text-[#C7C0B0]">
-              Chọn nơi đặt lại lá Mèo Nổ vào chồng bài rút để gài bẫy người chơi tiếp theo.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => handleInsertBomb('top')}
-              className="px-4 py-2 rounded-xl bg-[#E5A93B] hover:bg-[#F0B84D] text-[#111713] text-xs sm:text-sm font-bold cursor-pointer"
-            >
-              Ngay trên đỉnh (người sau rút trúng)
-            </button>
-            <button
-              type="button"
-              onClick={() => handleInsertBomb('second')}
-              className="px-4 py-2 rounded-xl bg-[#24352A] hover:bg-[#2E4235] border border-[#F5EFE0]/15 text-[#F5EFE0] text-xs sm:text-sm font-medium cursor-pointer"
-            >
-              Vị trí thứ 2
-            </button>
-            <button
-              type="button"
-              onClick={() => handleInsertBomb('random')}
-              className="px-4 py-2 rounded-xl bg-[#24352A] hover:bg-[#2E4235] border border-[#F5EFE0]/15 text-[#F5EFE0] text-xs sm:text-sm font-medium cursor-pointer"
-            >
-              Ngẫu nhiên trong chồng bài
-            </button>
-            <button
-              type="button"
-              onClick={() => handleInsertBomb('bottom')}
-              className="px-4 py-2 rounded-xl bg-[#24352A] hover:bg-[#2E4235] border border-[#F5EFE0]/15 text-[#F5EFE0] text-xs sm:text-sm font-medium cursor-pointer"
-            >
-              Dưới đáy chồng bài
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Game Over Banner */}
-      {game.phase === 'GAME_OVER' && (
-        <div className="bg-[#18231C] border border-[#E5A93B] rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="font-display text-2xl font-bold text-[#E5B85C]">
-              {game.winnerId === 0
-                ? 'Chúc Mừng! Bạn Là Người Chiến Thắng!'
-                : `${game.players[game.winnerId ?? 0].name} Đã Thắng Ván Này!`}
-            </h2>
-            <p className="text-sm text-[#C7C0B0]">{game.lastLog}</p>
-          </div>
-          <button
-            type="button"
-            onClick={handleRestart}
-            className="px-5 py-2.5 rounded-xl bg-[#E5A93B] hover:bg-[#F0B84D] text-[#111713] text-sm font-bold cursor-pointer"
-          >
-            Chơi Lại Ngay
-          </button>
-        </div>
-      )}
-
-      {/* Player Hand */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl font-bold text-[#F5EFE0]">
-            Bài Trên Tay Bạn ({human.hand.length} lá)
-          </h2>
-          {!human.alive && (
-            <span className="text-xs font-semibold text-[#EF4444]">
-              Bạn đã bị nổ ở ván này — bấm Chơi Ván Mới để thử lại
-            </span>
-          )}
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-          {human.hand.map((card) => {
-            const meta = CARD_META[card.kind];
-            const isCatPair =
-              (card.kind === 'cat_melon' && melonCount >= 2) ||
-              (card.kind === 'cat_taco' && tacoCount >= 2);
-            const isPlayable =
-              isMyTurn &&
-              card.kind !== 'defuse' &&
-              card.kind !== 'bomb' &&
-              (card.kind !== 'cat_melon' && card.kind !== 'cat_taco' ? true : isCatPair);
-
-            return (
               <button
-                key={card.uid}
                 type="button"
-                disabled={!isPlayable}
-                onClick={() => setGame((prev) => playCardForSeat(prev, 0, card.uid))}
-                className={`text-left rounded-2xl p-4 border flex flex-col justify-between gap-3 transition-transform ${
-                  isPlayable
-                    ? 'bg-[#18231C] border-[#F5EFE0]/20 hover:border-[#E5A93B] hover:-translate-y-1 cursor-pointer'
-                    : 'bg-[#121915] border-[#F5EFE0]/10 opacity-65 cursor-not-allowed'
-                }`}
+                onClick={() => setPeekCards(null)}
+                className="text-xs text-[#C7C0B0] hover:text-[#F5EFE0] cursor-pointer"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span style={{ color: meta.accent }}>{renderCardIcon(card.kind)}</span>
-                  <span className="text-xs font-semibold text-[#E8E2D4]">
-                    {card.kind === 'defuse'
-                      ? 'Tự động dùng'
-                      : isPlayable
-                      ? isCatPair
-                        ? 'Đánh 2 lá'
-                        : 'Đánh lá'
-                      : 'Cần 2 lá'}
-                  </span>
-                </div>
-                <div className="space-y-1">
-                  <div className="font-display text-lg font-bold text-[#F5EFE0]">{card.label}</div>
-                  <p className="text-xs text-[#ABA494] leading-relaxed">{card.detail}</p>
-                </div>
+                Ẩn
               </button>
-            );
-          })}
-        </div>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              {peekCards.map((c, i) => (
+                <div
+                  key={c.uid}
+                  className="rounded-lg border border-[#F5EFE0]/15 bg-[#111713] p-3 text-center"
+                >
+                  <div className="font-mono text-[11px] text-[#ABA494]">Lá #{i + 1}</div>
+                  <div className="mt-1 text-xs font-bold" style={{ color: c.accent }}>
+                    {c.label}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {phase === 'DEFUSE_PLACEMENT' && (
+          <div className="rounded-xl border border-[#10B981]/50 bg-[#12261D] p-4 text-center space-y-3">
+            <p className="text-sm font-semibold text-[#F5EFE0]">
+              Chọn vị trí giấu lại lá Mèo Nổ vào chồng bài:
+            </p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => handlePlaceKitten('top')}
+                className="min-h-[40px] px-4 py-2 rounded-lg bg-[#E5A93B] text-[#111713] text-xs font-bold cursor-pointer"
+              >
+                Đặt ngay trên cùng (bẫy người kế)
+              </button>
+              <button
+                type="button"
+                onClick={() => handlePlaceKitten('middle')}
+                className="min-h-[40px] px-4 py-2 rounded-lg bg-[#1E2B23] border border-[#F5EFE0]/20 text-[#F5EFE0] text-xs font-semibold cursor-pointer"
+              >
+                Giữa chồng bài
+              </button>
+              <button
+                type="button"
+                onClick={() => handlePlaceKitten('bottom')}
+                className="min-h-[40px] px-4 py-2 rounded-lg bg-[#1E2B23] border border-[#F5EFE0]/20 text-[#F5EFE0] text-xs font-semibold cursor-pointer"
+              >
+                Dưới đáy chồng bài
+              </button>
+            </div>
+          </div>
+        )}
+
+        {phase === 'GAME_OVER' && (
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={startMatch}
+              className="min-h-[42px] px-5 py-2.5 rounded-xl bg-[#E5A93B] hover:bg-[#F0B84D] text-[#111713] text-sm font-bold cursor-pointer"
+            >
+              Chơi Lại Ván Mới
+            </button>
+            <button
+              type="button"
+              onClick={onLeave}
+              className="min-h-[42px] px-5 py-2.5 rounded-xl border border-[#F5EFE0]/20 text-[#F5EFE0] text-sm font-semibold cursor-pointer"
+            >
+              Quay Lại Sảnh Chính
+            </button>
+          </div>
+        )}
       </div>
+
+      {you && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between text-xs text-[#ABA494]">
+            <span className="font-semibold text-[#F5EFE0]">
+              Bài trên tay Bạn ({you.hand.length} lá)
+            </span>
+            <span>
+              {isYourTurn
+                ? 'Chọn lá hành động để đánh hoặc nhấn Chồng Bài Rút để kết thúc lượt'
+                : 'Đang chờ lượt đối thủ'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+            {you.hand.map((card) => {
+              const playable =
+                isYourTurn && card.type !== 'GO_BOM' && card.type !== 'MEO_THUONG';
+              return (
+                <button
+                  key={card.uid}
+                  type="button"
+                  disabled={!playable}
+                  onClick={() => handlePlayCard(card)}
+                  className={`rounded-xl border p-3.5 text-left flex flex-col justify-between min-h-[120px] transition-transform ${
+                    playable
+                      ? 'border-[#F5EFE0]/20 bg-[#151D18] hover:border-[#E5A93B] hover:-translate-y-0.5 cursor-pointer'
+                      : 'border-[#F5EFE0]/10 bg-[#121814] opacity-75 cursor-default'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold" style={{ color: card.accent }}>
+                      {card.label}
+                    </span>
+                    {card.type === 'GO_BOM' && (
+                      <Shield className="w-3.5 h-3.5 text-[#10B981] shrink-0" aria-hidden="true" />
+                    )}
+                    {card.type === 'TAN_CONG' && (
+                      <Zap className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" aria-hidden="true" />
+                    )}
+                    {card.type === 'BO_LUOT' && (
+                      <SkipForward className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" aria-hidden="true" />
+                    )}
+                    {card.type === 'XAO_BAI' && (
+                      <Shuffle className="w-3.5 h-3.5 text-[#A78BFA] shrink-0" aria-hidden="true" />
+                    )}
+                    {card.type === 'TIEN_TRI' && (
+                      <Eye className="w-3.5 h-3.5 text-[#E5A93B] shrink-0" aria-hidden="true" />
+                    )}
+                  </div>
+
+                  <p className="mt-2 text-[11px] text-[#C7C0B0] leading-snug">{card.hint}</p>
+
+                  <span className="mt-3 text-[11px] font-semibold text-[#E5B85C]">
+                    {card.type === 'GO_BOM'
+                      ? 'Tự động kích hoạt'
+                      : card.type === 'MEO_THUONG'
+                        ? 'Bài giữ tay'
+                        : playable
+                          ? 'Nhấn để đánh'
+                          : 'Chờ lượt'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,0 +1,6 @@
+{
+  "name": "UNO Tabletop",
+  "description": "Game UNO chuẩn luật ngoài đời: chơi với AI hoặc tạo phòng đấu trực tuyến, thông báo đến lượt và theo dõi Sequence đội.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

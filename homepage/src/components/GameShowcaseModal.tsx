@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { ArrowUpRight, Play, Users, X } from 'lucide-react';
-import { BoardGameItem, resolveGameUrl } from '../data/boardGames';
+import { BoardGameItem, resolveGameUrl } from './boardGames';
 import { GameArtwork } from './GameArtwork';
 
 interface GameShowcaseModalProps {
@@ -14,15 +14,19 @@ export const GameShowcaseModal: React.FC<GameShowcaseModalProps> = ({
   game,
   onClose,
   onPlayBuiltInAI,
-  onPlayBuiltInFotrMultiplayer,
 }) => {
   useEffect(() => {
     if (!game) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [game, onClose]);
 
   if (!game) return null;
@@ -54,7 +58,7 @@ export const GameShowcaseModal: React.FC<GameShowcaseModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng hướng dẫn"
-            className="absolute top-4 right-4 w-10 h-10 rounded-xl bg-[#0E1411]/80 hover:bg-[#0E1411] border border-[#F5EFE0]/20 text-[#F5EFE0] flex items-center justify-center transition-colors cursor-pointer"
+            className="absolute top-4 right-4 w-10 h-10 rounded-xl bg-[#0E1411]/80 hover:bg-[#0E1411] border border-[#F5EFE0]/20 text-[#F5EFE0] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5A93B]"
           >
             <X className="w-5 h-5" />
           </button>
@@ -62,7 +66,10 @@ export const GameShowcaseModal: React.FC<GameShowcaseModalProps> = ({
             <div className="text-xs font-medium text-[#E5B85C] mb-1">
               {game.playerRange} · {game.duration} · {game.difficultyLabel}
             </div>
-            <h2 id="game-modal-title" className="font-display text-2xl sm:text-3xl font-bold text-[#F5EFE0]">
+            <h2
+              id="game-modal-title"
+              className="font-display text-2xl sm:text-3xl font-bold text-[#F5EFE0]"
+            >
               {game.name}
             </h2>
           </div>
@@ -96,7 +103,7 @@ export const GameShowcaseModal: React.FC<GameShowcaseModalProps> = ({
           </div>
 
           <div className="border-t border-[#F5EFE0]/10 pt-5 flex flex-wrap items-center gap-3">
-            {game.supportsBuiltInPlay && onPlayBuiltInAI ? (
+            {game.id === 'meono' && onPlayBuiltInAI ? (
               <>
                 <button
                   type="button"
@@ -104,42 +111,48 @@ export const GameShowcaseModal: React.FC<GameShowcaseModalProps> = ({
                     onClose();
                     onPlayBuiltInAI(game.id);
                   }}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#E5A93B] hover:bg-[#F0B84D] text-[#111713] text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#E5A93B] hover:bg-[#F0B84D] text-[#111713] text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Play className="w-4 h-4" />
                   Đấu Với AI Ngay
                 </button>
-                {game.id === 'fotr' && onPlayBuiltInFotrMultiplayer && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onPlayBuiltInFotrMultiplayer();
-                    }}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#1E2B23] hover:bg-[#27382E] border border-[#F5EFE0]/15 text-[#F5EFE0] text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <Users className="w-4 h-4 text-[#E5B85C]" />
-                    Tạo Phòng Bạn Bè
-                  </button>
-                )}
-                {game.id === 'fotr' && (
-                  <a
-                    href={gameUrl}
-                    target={isExternal ? '_blank' : undefined}
-                    rel={isExternal ? 'noopener noreferrer' : undefined}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#F5EFE0]/15 hover:border-[#E5A93B]/60 text-[#D8D1C2] hover:text-[#F5EFE0] text-sm font-medium transition-colors whitespace-nowrap shrink-0"
-                  >
-                    Mở Đường Link Gốc
-                    <ArrowUpRight className="w-4 h-4" />
-                  </a>
-                )}
+                <a
+                  href={gameUrl}
+                  target={isExternal ? '_blank' : undefined}
+                  rel={isExternal ? 'noopener noreferrer' : undefined}
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#F5EFE0]/15 hover:border-[#E5A93B]/60 text-[#D8D1C2] hover:text-[#F5EFE0] text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+                >
+                  Mở Đường Link Gốc
+                  <ArrowUpRight className="w-4 h-4" />
+                </a>
+              </>
+            ) : game.id === 'fotr' ? (
+              <>
+                <a
+                  href={gameUrl}
+                  target={isExternal ? '_blank' : undefined}
+                  rel={isExternal ? 'noopener noreferrer' : undefined}
+                  className="inline-flex min-h-[42px] items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#E5A93B] hover:bg-[#F0B84D] text-[#111713] text-sm font-bold transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Play className="w-4 h-4" />
+                  Đấu Với AI Ngay
+                </a>
+                <a
+                  href={gameUrl}
+                  target={isExternal ? '_blank' : undefined}
+                  rel={isExternal ? 'noopener noreferrer' : undefined}
+                  className="inline-flex min-h-[42px] items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#1E2B23] hover:bg-[#27382E] border border-[#F5EFE0]/15 text-[#F5EFE0] text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Users className="w-4 h-4 text-[#E5B85C]" />
+                  Tạo Phòng Bạn Bè
+                </a>
               </>
             ) : (
               <a
                 href={gameUrl}
                 target={isExternal ? '_blank' : undefined}
                 rel={isExternal ? 'noopener noreferrer' : undefined}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#E5A93B] hover:bg-[#F0B84D] text-[#111713] text-sm font-bold transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[42px] items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#E5A93B] hover:bg-[#F0B84D] text-[#111713] text-sm font-bold transition-colors whitespace-nowrap shrink-0"
               >
                 Vào Chơi {game.name}
                 <ArrowUpRight className="w-4 h-4" />

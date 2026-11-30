@@ -16,10 +16,11 @@ Website tổ hợp board game tĩnh trên Firebase Hosting. Trang chủ là app 
 
 ```text
 .
-├── index.html          # Trang chủ mới (React/Vite), 5 thẻ đều là link sang game riêng
+├── index.html          # Trang chủ mới (React/Vite), 6 thẻ đều là link sang game riêng
 ├── assets/             # Bundle + 6 ảnh JPG hashed của trang chủ (copy toàn bộ dist/assets/)
 ├── meono/              # Mèo Nổ: bản build tĩnh độc lập + ảnh thật 13 lá, README riêng
 ├── homepage/           # SOURCE trang chủ React/Vite (đã đưa vào repo, không deploy)
+├── uno/                # UNO bản build tĩnh + app/ (source React/Vite)
 ├── sequence/index.html # Game Sequence (giữ nguyên mã nguồn cũ)
 ├── rummikub/index.html # Game Rummikub tĩnh (layout kiểu React, AI Dễ/Vừa/Khó, xếp khay tự do)
 ├── fotr/               # Game The Fellowship of the Ring (bản build tĩnh) + app/ (source React/Vite)
@@ -33,7 +34,7 @@ Website tổ hợp board game tĩnh trên Firebase Hosting. Trang chủ là app 
 └── .github/workflows/  # Auto deploy khi push main / preview khi có PR
 ```
 
-Sequence và Rummikub là file `index.html` đơn. Fellowship và Tour là app React/Vite (`fotr/app/`, `monopoly/app/`). Mèo Nổ là app React/Vite build riêng từ source ngoài repo `G:\AI\web\mèo-nổ-—-exploding-kittens` (browser port của engine + transport RTDB, xem `meono/README.md`). Trang chủ được build từ `homepage/` trong repo (`cd homepage && npm run build`, `base:'./'`, 2 entry `index.html` + `meono.html`); chỉ copy `dist/index.html` và `dist/assets/` ra root repo, **không** copy `dist/src/assets` hay `meono.html`. Source gốc ngoài repo: `G:\AI\web\Trang-chủ`. Thư mục `src/assets/images/` cũ (ảnh rời) đã xoá. Danh sách 5 game nằm ở `homepage/src/boardgameace/boardGames.ts` (và bản mirror `homepage/src/data/boardGames.ts`); mọi thẻ đều dùng `<a href>` với `relativeUrl`/`absoluteUrl`, không còn nút “Chơi Ngay” nhúng trong trang chủ. Khi thêm game mới: tạo thư mục riêng có `index.html`, rồi thêm phần tử vào `BOARD_GAMES` với `relativeUrl:"./game-moi/"` + `absoluteUrl:"https://boardgameace.web.app/game-moi/"`. Lưu ý `resolveGameUrl()` chỉ dùng path tương đối khi hostname là `boardgameace.web.app`; trên `boardgameace.firebaseapp.com` nó dùng URL tuyệt đối.
+Sequence và Rummikub là file `index.html` đơn. Fellowship và Tour là app React/Vite (`fotr/app/`, `monopoly/app/`). Mèo Nổ là app React/Vite build riêng từ source ngoài repo `G:\AI\web\mèo-nổ-—-exploding-kittens` (browser port của engine + transport RTDB, xem `meono/README.md`). Trang chủ được build từ `homepage/` trong repo (`cd homepage && npm run build`, `base:'./'`, 2 entry `index.html` + `meono.html`); chỉ copy `dist/index.html` và `dist/assets/` ra root repo, **không** copy `dist/src/assets` hay `meono.html`. Source gốc ngoài repo: `G:\AI\web\Trang-chủ`. Thư mục `src/assets/images/` cũ (ảnh rời) đã xoá. UNO build từ `uno/app/` (source gốc ngoài repo `G:\AI\web\uno-tabletop`, đã đổi `base:'./'` để chạy dưới `/uno/`); thẻ UNO trỏ tới `https://boardgameace.web.app/uno/`. **Chế độ đấu với AI chạy trên tĩnh; chế độ phòng người dùng WebSocket `/ws` chỉ chạy khi tự host server UNO, Firebase Hosting tĩnh không có server này.** Danh sách 6 game nằm ở `homepage/src/components/boardGames.ts` (và bản mirror `homepage/src/data/boardGames.ts`); mọi thẻ đều dùng `<a href>` với `relativeUrl`/`absoluteUrl`, không còn nút “Chơi Ngay” nhúng trong trang chủ. Khi thêm game mới: tạo thư mục riêng có `index.html`, rồi thêm phần tử vào `BOARD_GAMES` với `relativeUrl:"./game-moi/"` + `absoluteUrl:"https://boardgameace.web.app/game-moi/"`. Lưu ý `resolveGameUrl()` chỉ dùng path tương đối khi hostname là `boardgameace.web.app`; trên `boardgameace.firebaseapp.com` nó dùng URL tuyệt đối.
 
 ## Triển khai
 
@@ -117,6 +118,7 @@ Lưu ý: `localStorage` gắn theo tên miền. Dữ liệu lưu cũ trên `sequ
   - Game Tour tải SDK Firebase từ `gstatic.com` **khi bấm tạo/vào phòng online**; phần chơi AI không gọi mạng.
   - Game Mèo Nổ tải SDK Firebase từ `gstatic.com` khi mở trang (dùng RTDB tại `lotr-fotr-rooms/meono-rooms/` cho phòng chơi); font Google riêng của game này từ `fonts.googleapis.com`/`fonts.gstatic.com`. Solo với AI chạy hoàn toàn trong browser.
   - Sequence/Rummikub tải SDK Firebase từ `gstatic.com` khi dùng chế độ online; không gọi Google Fonts. Rummikub đang dùng lại bản tĩnh cũ (đã khôi phục 28/11/2026).
+- Game UNO (`/uno/`) tải font từ `fonts.googleapis.com`/`fonts.gstatic.com`. Đấu với AI chạy hoàn toàn trong browser; chế độ phòng người dùng WebSocket `/ws` tới chính host trang — Firebase Hosting tĩnh không có server WebSocket nên chỉ chế độ AI khả dụng. Không gửi dữ liệu tới dịch vụ bên thứ ba khác.
 - **Tự dọn phòng sau 30 phút không hoạt động (tất cả game):** Sequence vốn đã có cơ chế `STALE = 30p` + quét định kỳ; Fellowship gắn `expiresAt = hiện tại + 30p` trên Firestore và xoá khi mở lại link; Tour/Mèo Nổ/Rummikub gắn `updatedAt` cho view RTDB, dọn view/intent quá hạn mỗi 10 phút khi có người mở app, và engine trong browser cũng xoá phòng trong memory sau 30p không có lượt. Project dùng gói Spark (không có billing) nên không bật được TTL phía server của Firestore — cơ chế dọn chạy phía client.
 - **Lưu trên thiết bị:** một số tùy chọn/trạng thái game được lưu bằng `localStorage` trong trình duyệt. Nút “Sao chép mã phòng” ghi nội dung vào clipboard **khi bạn chủ động bấm**; ứng dụng không đọc clipboard, không chụp màn hình, không ghi phím, không truy cập camera/microphone.
 - **Tự kiểm chứng:** mở các file `index.html`/bundle JS và tìm các từ `gtag`, `analytics`, `fbq`, `getDisplayMedia`, `getUserMedia`; mở DevTools → Network để thấy toàn bộ request; xem dữ liệu RTDB/Firestore trong Firebase Console của `sequence-23c7f`.

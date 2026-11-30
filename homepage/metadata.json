@@ -1,0 +1,6 @@
+{
+  "name": "BoardGameAce",
+  "description": "Sảnh board game chơi cùng bạn bè trên trình duyệt: Sequence, Rummikub, The Fellowship of the Ring, Tour Việt Nam, Mèo Nổ và Uno.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

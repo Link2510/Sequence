@@ -12,6 +12,7 @@
         "**/node_modules/**",
         "fotr/app/**",
         "monopoly/app/**",
+        "uno/app/**",
         "homepage/**",
         "legacy/**",
         "README.md",
