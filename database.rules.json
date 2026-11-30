@@ -46,6 +46,32 @@
           }
         }
       },
+      "uno-rooms": {
+        "lobby": {
+          ".read": "auth != null",
+          "$code": { ".write": "auth != null" }
+        },
+        "state": {
+          "$room": {
+            ".read": "auth != null",
+            ".write": "auth != null"
+          }
+        },
+        "views": {
+          ".indexOn": ["updatedAt"],
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null"
+          }
+        },
+        "intents": {
+          ".indexOn": ["ts"],
+          ".read": "auth != null",
+          "$intent": {
+            ".write": "auth != null && (!newData.exists() || newData.child('clientId').val() === auth.uid)"
+          }
+        }
+      },
       "meono-rooms": {
         "state": {
           "$room": {

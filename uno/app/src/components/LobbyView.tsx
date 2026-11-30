@@ -13,6 +13,7 @@ interface LobbyViewProps {
   onStartAI: (playerCount: 2 | 3 | 4) => void;
   onCreateOnlineRoom: () => void;
   onJoinOnlineRoom: (roomCode: string) => void;
+  publicRooms: { code: string; hostName: string; players: number; ts: number }[];
   errorMsg: string | null;
   connecting: boolean;
 }
@@ -28,6 +29,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   onStartAI,
   onCreateOnlineRoom,
   onJoinOnlineRoom,
+  publicRooms,
   errorMsg,
   connecting,
 }) => {
@@ -289,6 +291,34 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   </button>
                 </div>
               </form>
+
+              <div>
+                <p className="block text-xs font-semibold text-slate-300 mb-2">
+                  Phòng đang mở ({publicRooms.length})
+                </p>
+                {publicRooms.length === 0 ? (
+                  <p className="text-xs text-slate-400/80">Chưa có phòng nào. Tạo phòng để bạn bè thấy ở đây.</p>
+                ) : (
+                  <div className="space-y-2 max-h-44 overflow-y-auto thin-scroll pr-1">
+                    {publicRooms.map((r) => (
+                      <button
+                        key={r.code}
+                        type="button"
+                        onClick={() => onJoinOnlineRoom(r.code)}
+                        className="w-full flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-slate-900/85 border border-white/10 hover:border-emerald-400/60 transition-colors cursor-pointer text-left"
+                      >
+                        <span className="text-xs font-semibold text-slate-100 truncate">
+                          {r.hostName}
+                          <span className="ml-2 text-slate-400 font-normal">{r.players}/4 người</span>
+                        </span>
+                        <span className="font-mono text-sm font-bold text-emerald-300 tracking-widest shrink-0">
+                          {r.code}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
 
             <button

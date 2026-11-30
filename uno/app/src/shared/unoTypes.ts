@@ -144,4 +144,4 @@ export type ServerMessage =
   | { type: 'ROOM_JOINED'; roomCode: string; playerId: string; playerToken: string; state: GameState }
   | { type: 'STATE_UPDATE'; state: GameState }
   | { type: 'ERROR'; message: string }
-  | { type: 'ROOM_LEFT' };
+  | { type: 'ROOM_LEFT'; reason?: string };

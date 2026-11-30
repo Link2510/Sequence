@@ -18,6 +18,14 @@ import {
   startRound,
 } from './shared/unoEngine.ts';
 import { soundFx } from './utils/soundFx.ts';
+import {
+  connectUnoFirebase,
+  disconnectUnoFirebase,
+  getUnoIdentity,
+  sendUnoMessage,
+  subscribeUnoLobby,
+  type UnoRoomView,
+} from './utils/unoFirebase.ts';
 import { LobbyView } from './components/LobbyView.tsx';
 import { RoomWaitingView } from './components/RoomWaitingView.tsx';
 import { GameTableView } from './components/GameTableView.tsx';
@@ -50,8 +58,8 @@ export default function App() {
   const aiRoomRef = useRef<InternalGameRoom | null>(null);
   const aiTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Refs for WebSocket Multiplayer
-  const wsRef = useRef<WebSocket | null>(null);
+  // Danh sách phòng công khai (Firebase RTDB)
+  const [publicRooms, setPublicRooms] = useState<UnoRoomView[]>([]);
 
   const handlePlayerNameChange = (name: string) => {
     setPlayerName(name);
@@ -201,45 +209,15 @@ export default function App() {
     scheduleLocalAITurn();
   };
 
-  // WebSocket Connection Helper
+  // RTDB transport: chủ phòng chạy engine, client gửi intent qua node intents.
   const sendOnlineMessage = useCallback((msg: ClientMessage) => {
-    const ws = wsRef.current;
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify(msg));
-    }
+    sendUnoMessage(msg);
   }, []);
 
   const connectAndSend = useCallback((initialMsg: ClientMessage) => {
     setErrorMsg(null);
     setConnecting(true);
-
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify(initialMsg));
-      return;
-    }
-
-    if (wsRef.current) {
-      wsRef.current.close();
-      wsRef.current = null;
-    }
-
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}/ws`;
-    const ws = new WebSocket(wsUrl);
-    wsRef.current = ws;
-
-    ws.onopen = () => {
-      ws.send(JSON.stringify(initialMsg));
-    };
-
-    ws.onmessage = (event) => {
-      let data: ServerMessage;
-      try {
-        data = JSON.parse(String(event.data)) as ServerMessage;
-      } catch {
-        return;
-      }
-
+    connectUnoFirebase((data: ServerMessage) => {
       if (data.type === 'ROOM_JOINED') {
         setConnecting(false);
         setErrorMsg(null);
@@ -258,20 +236,21 @@ export default function App() {
       } else if (data.type === 'ROOM_LEFT') {
         setConnecting(false);
         setGameState(null);
+        if ((data as { reason?: string }).reason) {
+          setErrorMsg((data as { reason?: string }).reason ?? null);
+        }
         const url = new URL(window.location.href);
         url.searchParams.delete('room');
         window.history.replaceState({}, '', url.toString());
       }
-    };
-
-    ws.onerror = () => {
-      setConnecting(false);
-      setErrorMsg('Không thể kết nối máy chủ phòng đấu. Vui lòng thử lại.');
-    };
-
-    ws.onclose = () => {
-      setConnecting(false);
-    };
+    }).then((ok) => {
+      if (!ok) {
+        setConnecting(false);
+        setErrorMsg('Không kết nối được Firebase. Vui lòng thử lại.');
+        return;
+      }
+      sendUnoMessage(initialMsg);
+    });
   }, []);
 
   const handleCreateOnlineRoom = () => {
@@ -314,14 +293,24 @@ export default function App() {
     }
   }, [handleJoinOnlineRoom]);
 
-  // Cleanup timers and WebSocket strictly on unmount
+  // Lấy danh sách phòng đang mở để người chơi khác thấy và vào.
+  useEffect(() => {
+    let cancelled = false;
+    let unsub: (() => void) | null = null;
+    getUnoIdentity().then(() => {
+      if (!cancelled) unsub = subscribeUnoLobby(setPublicRooms);
+    });
+    return () => {
+      cancelled = true;
+      unsub?.();
+    };
+  }, []);
+
+  // Cleanup timers và kết nối RTDB khi rời trang.
   useEffect(() => {
     return () => {
       clearAITimer();
-      if (wsRef.current) {
-        wsRef.current.close();
-        wsRef.current = null;
-      }
+      disconnectUnoFirebase();
     };
   }, [clearAITimer]);
 
@@ -419,10 +408,6 @@ export default function App() {
       setGameState(null);
     } else {
       sendOnlineMessage({ type: 'LEAVE_ROOM' });
-      if (wsRef.current) {
-        wsRef.current.close();
-        wsRef.current = null;
-      }
       setGameState(null);
       const url = new URL(window.location.href);
       url.searchParams.delete('room');
@@ -444,6 +429,7 @@ export default function App() {
           onStartAI={handleStartAI}
           onCreateOnlineRoom={handleCreateOnlineRoom}
           onJoinOnlineRoom={handleJoinOnlineRoom}
+          publicRooms={publicRooms}
           errorMsg={errorMsg}
           connecting={connecting}
         />
