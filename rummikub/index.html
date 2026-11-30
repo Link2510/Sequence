@@ -320,7 +320,7 @@ function home(){
     <div class="row" style="margin:16px 0"><div class="seg two"><button data-a="sec" data-k="solo" class="${VS==='solo'?'on':''}">🤖 Đấu với Máy</button><button data-a="sec" data-k="online" class="${VS==='online'?'on':''}">🌐 Phòng Online</button></div><button class="btn g s" data-a="${m===2?'rulesT':'rules'}">📖 Xem luật chơi</button></div>
     <label class="fld" style="max-width:320px"><span>Tên của bạn</span><input id="nm" maxlength="14" placeholder="VD: Minh" value="${esc(name)}"></label></div>
    <div class="card showcase"><div><div class="lbl"><b>Truyền thống · 106 quân</b><span>2 joker chuẩn</span></div><div class="row" style="margin-top:10px">${showcase([9,22,35,104])}</div></div>
-    <div><div class="lbl"><b>Rummikub Twist · 112 quân</b><span>4 joker đặc biệt</span></div><div class="row" style="margin-top:10px">${showcase([29,105,106,107])}</div></div></div></div>
+    <div><div class="lbl"><b>Rummikub Twist · 112 quân</b><span>4 joker đặc biệt</span></div><div class="row" style="margin-top:10px">${showcase([104,106,108,110])}</div></div></div></div>
   ${VS==='solo'?solo:`<div class="workspace">${createCard}${joinCard}</div>`}
   <div style="text-align:center;max-width:1100px;margin:16px auto">${toast()}<p style="opacity:.55;font-size:13px">Phòng online tự xoá sau 30 phút không hoạt động.</p></div>`}
 function lobby(){const ids=Object.keys(R.p),host=R.h==me;
