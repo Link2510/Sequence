@@ -725,7 +725,7 @@ export const GameTableView: React.FC<GameTableViewProps> = ({
       {desktopHistoryOpen && (
         <aside
           aria-label="Lịch sử nước đi"
-          className="hidden lg:flex flex-col w-72 xl:w-80 shrink-0 bg-slate-950/70 border border-white/12 rounded-2xl overflow-hidden max-h-[calc(100vh-110px)]"
+          className="hidden lg:flex flex-col w-72 xl:w-80 shrink-0 bg-slate-950/70 border border-white/12 rounded-2xl overflow-hidden max-h-[370px]"
         >
           <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2">
@@ -736,7 +736,7 @@ export const GameTableView: React.FC<GameTableViewProps> = ({
               {state.actionHistory.length} lượt
             </span>
           </div>
-          <div className="flex-1 overflow-y-auto px-3 py-2">
+          <div className="flex-1 min-h-0 overflow-y-auto px-3 py-2 thin-scroll">
             <HistoryFeed entries={state.actionHistory} />
           </div>
         </aside>
@@ -768,7 +768,7 @@ export const GameTableView: React.FC<GameTableViewProps> = ({
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto px-4 py-2">
+            <div className="flex-1 min-h-0 overflow-y-auto px-4 py-2 thin-scroll">
               <HistoryFeed entries={state.actionHistory} />
             </div>
           </div>
