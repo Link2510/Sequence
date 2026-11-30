@@ -274,7 +274,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
               Diễn biến trận đấu
             </div>
             <div className="space-y-1 max-h-20 overflow-y-auto pr-1">
-              {logs.slice(0, 4).map((entry) => (
+              {logs.map((entry) => (
                 <p
                   key={entry.id}
                   className={`text-[11px] sm:text-xs leading-snug ${
