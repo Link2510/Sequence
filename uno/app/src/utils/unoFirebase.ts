@@ -127,9 +127,10 @@ export function claimHostPresence(code: string) {
       console.log('[UNO] readback after set:', s.val());
     });
   });
-  ref.onDisconnect().set(false, (err: any) => {
-    console.log('[UNO] onDisconnect register err', err);
-  });
+  // onDisconnect temporarily disabled to isolate the issue.
+  // ref.onDisconnect().set(false, (err: any) => {
+  //   console.log('[UNO] onDisconnect register err', err);
+  // });
 }
 
 function stopHostWatch() {
