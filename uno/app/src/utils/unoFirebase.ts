@@ -123,9 +123,9 @@ export function claimHostPresence(code: string) {
   });
   ref.set(true, (err: any) => {
     console.log('[UNO] hostOnline set(true) err', err, 'val attempt', code);
-    ref.onDisconnect().set(false, (err2: any) => {
-      console.log('[UNO] onDisconnect register err', err2);
-    });
+  });
+  ref.onDisconnect().set(false, (err: any) => {
+    console.log('[UNO] onDisconnect register err', err);
   });
 }
 
