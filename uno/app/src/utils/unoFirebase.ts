@@ -118,13 +118,22 @@ export function claimHostPresence(code: string) {
   if (!db || !code || hostPresenceRef) return;
   const ref = db.ref(`${ROOT}/state/${code}/hostOnline`);
   hostPresenceRef = ref;
-  // Ghi ngay (nếu đã connected) và đăng ký lại khi reconnect.
-  ref.set(true);
-  ref.onDisconnect().set(false);
-  db.ref('.info/connected').on('value', (snap: any) => {
+  db.ref('.info/connected').once('value', (snap: any) => {
+    console.log('[UNO] connected before claim:', snap.val());
     if (snap.val() === true) {
-      ref.set(true);
-      ref.onDisconnect().set(false);
+      ref.set(true, (err: any) => {
+      console.log('[UNO] hostOnline set(true) err', err, 'val attempt', code);
+      });
+      ref.onDisconnect().set(false, (err: any) => {
+      console.log('[UNO] onDisconnect register err', err);
+      });
+    } else {
+      db.ref('.info/connected').on('value', (s: any) => {
+        if (s.val() === true) {
+          ref.set(true);
+          ref.onDisconnect().set(false);
+        }
+      });
     }
   });
 }
