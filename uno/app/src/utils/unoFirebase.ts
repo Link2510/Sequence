@@ -231,7 +231,7 @@ export async function connectUnoFirebase(
   db.ref(`${ROOT}/views/${myClientId}`).on('value', (snap: any) => {
     const msg = snap.val();
     (window as any).__lastView = msg;
-    (window as any).__dbgMyRoomCode = myRoomCode;
+    console.log('[UNO] view', msg?.type, msg?.roomCode, msg?.state?.roomCode);
     if (!msg || typeof msg.type !== 'string') return;
     if (msg.type === 'ROOM_JOINED') {
       myPlayerId = String(msg.playerId || '');
