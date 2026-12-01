@@ -117,8 +117,12 @@ function cancelHostGoneTimer() {
 export function claimHostPresence(code: string) {
   if (!db || !code || hostPresenceRef) return;
   hostPresenceRef = db.ref(`${ROOT}/state/${code}/hostOnline`);
-  hostPresenceRef.onDisconnect().set(false);
-  hostPresenceRef.set(true);
+  hostPresenceRef.onDisconnect().set(false, (err: any) => {
+    console.log('[UNO] onDisconnect register err', err);
+  });
+  hostPresenceRef.set(true, (err: any) => {
+    console.log('[UNO] hostOnline set(true) err', err, 'val attempt', code);
+  });
 }
 
 function stopHostWatch() {
