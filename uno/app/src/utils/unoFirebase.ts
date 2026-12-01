@@ -122,6 +122,9 @@ export function claimHostPresence(code: string) {
   });
   hostPresenceRef.set(true, (err: any) => {
     console.log('[UNO] hostOnline set(true) err', err, 'val attempt', code);
+    hostPresenceRef.once('value', (s: any) => {
+      console.log('[UNO] readback after set:', s.val());
+    });
   });
 }
 
