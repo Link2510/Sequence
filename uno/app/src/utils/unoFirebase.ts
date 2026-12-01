@@ -118,28 +118,12 @@ export function claimHostPresence(code: string) {
   if (!db || !code || hostPresenceRef) return;
   const ref = db.ref(`${ROOT}/state/${code}/hostOnline`);
   hostPresenceRef = ref;
-  db.ref('.info/connected').once('value', (s: any) => {
-    console.log('[UNO] connected before claim:', s.val());
+  db.ref('.info/connected').on('value', (snap: any) => {
+    if (snap.val() === true) {
+      ref.set(true);
+      ref.onDisconnect().set(false);
+    }
   });
-  ref.set(true, (err: any) => {
-    console.log('[UNO] hostOnline set(true) err', err, 'val attempt', code, 'path', ref.toString());
-    ref.once('value', (s: any) => {
-      console.log('[UNO] readback after set:', s.val(), 'path', ref.toString());
-    });
-  });
-  // Force a second write 1s later to see if it persists.
-  setTimeout(() => {
-    ref.set(true, (err: any) => {
-      console.log('[UNO] second set(true) err', err);
-      ref.once('value', (s: any) => {
-        console.log('[UNO] second readback:', s.val());
-      });
-    });
-  }, 1000);
-  // onDisconnect temporarily disabled to isolate the issue.
-  // ref.onDisconnect().set(false, (err: any) => {
-  //   console.log('[UNO] onDisconnect register err', err);
-  // });
 }
 
 function stopHostWatch() {
