@@ -72,6 +72,20 @@ function clearRoomTimer(roomCode: string): void {
   }
 }
 
+function publishRoomSnapshot(room: InternalGameRoom): void {
+  const host = room.players.find((p) => p.isHost && !p.isAI);
+  publishFn(
+    {
+      code: room.roomCode,
+      hostName: host?.name ?? 'Chủ phòng',
+      players: room.players.filter((p) => !p.isAI).length,
+      status: room.phase === 'LOBBY' ? 'WAITING' : 'PLAYING',
+      ts: lastActivity.get(room.roomCode) ?? Date.now(),
+    } as never,
+    room.roomCode
+  );
+}
+
 function scheduleAITurnIfNeeded(room: InternalGameRoom): void {
   clearRoomTimer(room.roomCode);
   if (room.phase !== 'PLAYING') return;
@@ -509,6 +523,7 @@ function handleDisconnect(ws: UnoSocket, explicitLeave = false): void {
     pushActionLog(room, `${player.name} đã rời bàn.`, 'system');
     broadcastRoomState(room);
     scheduleAITurnIfNeeded(room);
+    publishRoomSnapshot(room);
     return;
   }
 
