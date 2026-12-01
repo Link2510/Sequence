@@ -116,15 +116,19 @@ function cancelHostGoneTimer() {
 
 export function claimHostPresence(code: string) {
   if (!db || !code || hostPresenceRef) return;
-  hostPresenceRef = db.ref(`${ROOT}/state/${code}/hostOnline`);
+  const ref = db.ref(`${ROOT}/state/${code}/hostOnline`);
+  hostPresenceRef = ref;
   db.ref('.info/connected').once('value', (s: any) => {
     console.log('[UNO] connected before claim:', s.val());
   });
-  hostPresenceRef.onDisconnect().set(false, (err: any) => {
+  ref.onDisconnect().set(false, (err: any) => {
     console.log('[UNO] onDisconnect register err', err);
   });
-  hostPresenceRef.set(true, (err: any) => {
+  ref.set(true, (err: any) => {
     console.log('[UNO] hostOnline set(true) err', err, 'val attempt', code);
+    ref.once('value', (s: any) => {
+      console.log('[UNO] readback after set:', s.val());
+    });
   });
 }
 
