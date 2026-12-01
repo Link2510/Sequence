@@ -275,8 +275,7 @@ export function sendUnoMessage(msg: ClientMessage) {
     hasJoinedRoom = false;
   }
   if (msg.type === 'JOIN_ROOM') {
-    const code = String((msg as { roomCode?: string }).roomCode || '').toUpperCase();
-    if (code && isClientInRoom(code, myClientId)) {
+    if (hasJoinedRoom) {
       onGuardError(
         'Bạn đã có ghế trong phòng này (cùng phiên đăng nhập). Hãy dùng tab/điện thoại khác.'
       );

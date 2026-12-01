@@ -259,6 +259,7 @@ export default function App() {
 
   const handleCreateOnlineRoom = () => {
     leavingRoomRef.current = false;
+    setErrorMsg(null);
     clearAITimer();
     aiRoomRef.current = null;
     connectAndSend({
@@ -271,6 +272,7 @@ export default function App() {
   const handleJoinOnlineRoom = useCallback(
     (code: string) => {
       leavingRoomRef.current = false;
+      setErrorMsg(null);
       clearAITimer();
       aiRoomRef.current = null;
       const upper = code.trim().toUpperCase();
