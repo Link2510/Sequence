@@ -121,14 +121,11 @@ export function claimHostPresence(code: string) {
   db.ref('.info/connected').once('value', (s: any) => {
     console.log('[UNO] connected before claim:', s.val());
   });
-  ref.onDisconnect().set(false, (err: any) => {
-    console.log('[UNO] onDisconnect register err', err);
-  });
   ref.set(true, (err: any) => {
     console.log('[UNO] hostOnline set(true) err', err, 'val attempt', code);
-    ref.once('value', (s: any) => {
-      console.log('[UNO] readback after set:', s.val());
-    });
+  });
+  ref.onDisconnect().set(false, (err: any) => {
+    console.log('[UNO] onDisconnect register err', err);
   });
 }
 
