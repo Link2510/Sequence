@@ -114,7 +114,7 @@ function cancelHostGoneTimer() {
   }
 }
 
-function claimHostPresence(code: string) {
+export function claimHostPresence(code: string) {
   if (!db || !code || hostPresenceRef) return;
   hostPresenceRef = db.ref(`${ROOT}/state/${code}/hostOnline`);
   hostPresenceRef.onDisconnect().set(false);
@@ -129,7 +129,7 @@ function stopHostWatch() {
   cancelHostGoneTimer();
 }
 
-function watchHostPresence(code: string) {
+export function watchHostPresence(code: string) {
   if (!db || !code || hostWatchRef) return;
   hostWatchRef = db.ref(`${ROOT}/state/${code}/hostOnline`);
   hostWatchRef.on('value', (snap: any) => {
