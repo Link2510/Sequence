@@ -4,6 +4,7 @@ import type { ClientMessage, ServerMessage } from '../shared/unoTypes.ts';
 import {
   handleBrowserMessage,
   disconnectBrowserClient,
+  handleGuestDisconnect,
   setUnoEmitFn,
   setUnoPublishFn,
   hasUnoRoom,
@@ -43,6 +44,8 @@ let hostWatchRef: any = null;
 let hostGoneTimer: ReturnType<typeof setTimeout> | null = null;
 let ownConnWatchStarted = false;
 let sweepStarted = false;
+let guestPresenceRef: any = null;
+const guestWatchKeys = new Set<string>();
 
 function loadScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -160,6 +163,36 @@ function watchOwnConnection() {
   });
 }
 
+function startGuestPresence(code: string, playerId: string) {
+  if (!db || !code || !playerId) return;
+  const ref = db.ref(`${ROOT}/state/${code}/guests/${playerId}`);
+  guestPresenceRef = ref;
+  ref.set(true);
+  ref.onDisconnect().set(false);
+}
+
+function stopGuestPresence() {
+  if (guestPresenceRef) {
+    try { guestPresenceRef.onDisconnect().cancel(); } catch { /* ignore */ }
+    try { void guestPresenceRef.set(false).catch(() => {}); } catch { /* ignore */ }
+    guestPresenceRef = null;
+  }
+}
+
+function watchGuestPresence(code: string, playerId: string) {
+  if (!db || !hostAuthority) return;
+  const key = `${code}/${playerId}`;
+  if (guestWatchKeys.has(key)) return;
+  const ref = db.ref(`${ROOT}/state/${code}/guests/${playerId}`);
+  guestWatchKeys.add(key);
+  ref.on('value', (snap: any) => {
+    if (snap.val() !== false) return;
+    guestWatchKeys.delete(key);
+    try { handleGuestDisconnect(code, playerId); } catch { /* keep room alive */ }
+    ref.off();
+  });
+}
+
 function startHostListening() {
   if (hostListening || !db) return;
   hostListening = true;
@@ -232,8 +265,18 @@ export async function connectUnoFirebase(
     const code = String(msg.state?.roomCode || msg.roomCode || '').toUpperCase();
     if (code && code !== myRoomCode) {
       myRoomCode = code;
-      if (hostAuthority) claimHostPresence(code);
-      else watchHostPresence(code);
+      if (hostAuthority) {
+        claimHostPresence(code);
+        const players = (msg.state?.players ?? []) as any[];
+        const hostId = players.find((p) => p && p.isHost && !p.isAI)?.id;
+        for (const p of players) {
+          if (!p || p.isAI || p.id === hostId) continue;
+          watchGuestPresence(code, String(p.id));
+        }
+      } else {
+        watchHostPresence(code);
+        if (myPlayerId) startGuestPresence(code, myPlayerId);
+      }
     }
     onMessage(msg);
   });
@@ -269,6 +312,7 @@ export function sendUnoMessage(msg: ClientMessage) {
       playerToken: myPlayerToken || (msg as { playerToken?: string }).playerToken,
     };
     stopHostWatch();
+    stopGuestPresence();
     myRoomCode = '';
     myPlayerId = '';
     myPlayerToken = '';
@@ -305,6 +349,7 @@ export function disconnectUnoFirebase() {
     hostPresenceRef = null;
   }
   stopHostWatch();
+  stopGuestPresence();
   myRoomCode = '';
   db.ref(`${ROOT}/views/${myClientId}`).off();
   db.ref(`${ROOT}/intents`).off();
