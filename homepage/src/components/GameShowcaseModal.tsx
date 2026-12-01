@@ -103,30 +103,7 @@ export const GameShowcaseModal: React.FC<GameShowcaseModalProps> = ({
           </div>
 
           <div className="border-t border-[#F5EFE0]/10 pt-5 flex flex-wrap items-center gap-3">
-            {game.id === 'meono' && onPlayBuiltInAI ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onPlayBuiltInAI(game.id);
-                  }}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#E5A93B] hover:bg-[#F0B84D] text-[#111713] text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Play className="w-4 h-4" />
-                  Đấu Với AI Ngay
-                </button>
-                <a
-                  href={gameUrl}
-                  target={isExternal ? '_blank' : undefined}
-                  rel={isExternal ? 'noopener noreferrer' : undefined}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#F5EFE0]/15 hover:border-[#E5A93B]/60 text-[#D8D1C2] hover:text-[#F5EFE0] text-sm font-medium transition-colors whitespace-nowrap shrink-0"
-                >
-                  Mở Đường Link Gốc
-                  <ArrowUpRight className="w-4 h-4" />
-                </a>
-              </>
-            ) : game.id === 'fotr' ? (
+            {game.id === 'fotr' ? (
               <>
                 <a
                   href={gameUrl}

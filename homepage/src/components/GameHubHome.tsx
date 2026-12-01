@@ -290,26 +290,24 @@ export const GameHubHome: React.FC<GameHubHomeProps> = ({
                   {/* Card Actions */}
                   <div className="px-5 sm:px-6 pb-5 sm:pb-6 pt-3 border-t border-[#F5EFE0]/10 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      {game.id === 'meono' ? (
-                        <button
-                          type="button"
-                          onClick={() => onLaunchBuiltInGame(game.id)}
-                          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#E5A93B] hover:bg-[#F0B84D] text-[#111713] text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                        >
-                          <Play className="w-3.5 h-3.5" />
-                          Chơi Ngay
-                        </button>
-                      ) : (
-                        <a
-                          href={gameUrl}
-                          target={isExternal ? '_blank' : undefined}
-                          rel={isExternal ? 'noopener noreferrer' : undefined}
-                          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#E5A93B] hover:bg-[#F0B84D] text-[#111713] text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0"
-                        >
-                          Vào Chơi
-                          <ArrowUpRight className="w-4 h-4" />
-                        </a>
-                      )}
+                      <a
+                        href={gameUrl}
+                        target={isExternal ? '_blank' : undefined}
+                        rel={isExternal ? 'noopener noreferrer' : undefined}
+                        className="inline-flex min-h-[40px] items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#E5A93B] hover:bg-[#F0B84D] text-[#111713] text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0"
+                      >
+                        {game.id === 'meono' ? (
+                          <>
+                            <Play className="w-3.5 h-3.5" />
+                            Chơi Ngay
+                          </>
+                        ) : (
+                          <>
+                            Vào Chơi
+                            <ArrowUpRight className="w-4 h-4" />
+                          </>
+                        )}
+                      </a>
                     </div>
 
                     <button

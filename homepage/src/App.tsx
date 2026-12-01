@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { ExplodingKittensGame } from './components/ExplodingKittensGame';
 import { GameHubHome } from './components/GameHubHome';
 import { BoardGameItem } from './components/boardGames';
 
@@ -79,10 +78,6 @@ export default function App() {
             onLaunchBuiltInGame={handleLaunchBuiltInGame}
             onOpenFotrMultiplayer={() => {}}
           />
-        )}
-
-        {activeGame === 'MEO_NO' && (
-          <ExplodingKittensGame onLeave={() => setActiveGame('HOME')} />
         )}
       </main>
 
