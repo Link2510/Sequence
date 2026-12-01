@@ -19,14 +19,12 @@ import {
 } from './shared/unoEngine.ts';
 import { soundFx } from './utils/soundFx.ts';
 import {
-  claimHostPresence,
   connectUnoFirebase,
   disconnectUnoFirebase,
   getUnoIdentity,
   sendUnoMessage,
   setUnoGuardError,
   subscribeUnoLobby,
-  watchHostPresence,
   type UnoRoomView,
 } from './utils/unoFirebase.ts';
 import { LobbyView } from './components/LobbyView.tsx';
@@ -232,9 +230,6 @@ export default function App() {
         setLocalPlayerId(data.playerId);
         setGameState(data.state);
         sessionStorage.setItem(`uno_token_${data.roomCode}`, data.playerToken);
-        const isHost = data.state.players.find((p) => p.id === data.playerId)?.isHost ?? false;
-        if (isHost) claimHostPresence(data.roomCode);
-        else watchHostPresence(data.roomCode);
         const url = new URL(window.location.href);
         url.searchParams.set('room', data.roomCode);
         window.history.replaceState({}, '', url.toString());

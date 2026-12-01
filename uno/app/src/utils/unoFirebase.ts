@@ -114,28 +114,11 @@ function cancelHostGoneTimer() {
   }
 }
 
-export function claimHostPresence(code: string) {
+function claimHostPresence(code: string) {
   if (!db || !code || hostPresenceRef) return;
-  const ref = db.ref(`${ROOT}/state/${code}/hostOnline`);
-  hostPresenceRef = ref;
-  db.ref('.info/connected').once('value', (snap: any) => {
-    console.log('[UNO] connected before claim:', snap.val());
-    if (snap.val() === true) {
-      ref.set(true, (err: any) => {
-      console.log('[UNO] hostOnline set(true) err', err, 'val attempt', code);
-      });
-      ref.onDisconnect().set(false, (err: any) => {
-      console.log('[UNO] onDisconnect register err', err);
-      });
-    } else {
-      db.ref('.info/connected').on('value', (s: any) => {
-        if (s.val() === true) {
-          ref.set(true);
-          ref.onDisconnect().set(false);
-        }
-      });
-    }
-  });
+  hostPresenceRef = db.ref(`${ROOT}/state/${code}/hostOnline`);
+  hostPresenceRef.onDisconnect().set(false);
+  hostPresenceRef.set(true);
 }
 
 function stopHostWatch() {
@@ -146,7 +129,7 @@ function stopHostWatch() {
   cancelHostGoneTimer();
 }
 
-export function watchHostPresence(code: string) {
+function watchHostPresence(code: string) {
   if (!db || !code || hostWatchRef) return;
   hostWatchRef = db.ref(`${ROOT}/state/${code}/hostOnline`);
   hostWatchRef.on('value', (snap: any) => {
@@ -171,9 +154,8 @@ function watchOwnConnection() {
   if (ownConnWatchStarted || !db) return;
   ownConnWatchStarted = true;
   db.ref('.info/connected').on('value', (snap: any) => {
-    const code = (window as any).__unoRoomCode || myRoomCode;
-    if (snap.val() === true && hostAuthority && code) {
-      void db.ref(`${ROOT}/state/${code}/hostOnline`).set(true);
+    if (snap.val() === true && hostAuthority && myRoomCode) {
+      void db.ref(`${ROOT}/state/${myRoomCode}/hostOnline`).set(true);
     }
   });
 }
@@ -231,14 +213,6 @@ export async function connectUnoFirebase(
   onMessage = handler;
   const ok = await initialize();
   if (!ok) return false;
-  (window as any).__unoDebug = () => ({
-    myClientId,
-    myRoomCode,
-    hostAuthority,
-    hostPresenceRef: !!hostPresenceRef,
-    hostWatchRef: !!hostWatchRef,
-    hostGoneTimer: !!hostGoneTimer,
-  });
   void sweepStaleRooms();
   if (!sweepStarted) {
     sweepStarted = true;
@@ -247,8 +221,6 @@ export async function connectUnoFirebase(
   watchOwnConnection();
   db.ref(`${ROOT}/views/${myClientId}`).on('value', (snap: any) => {
     const msg = snap.val();
-    (window as any).__lastView = msg;
-    console.log('[UNO] view', msg?.type, msg?.roomCode, msg?.state?.roomCode);
     if (!msg || typeof msg.type !== 'string') return;
     if (msg.type === 'ROOM_JOINED') {
       myPlayerId = String(msg.playerId || '');
@@ -258,20 +230,10 @@ export async function connectUnoFirebase(
       hasJoinedRoom = false;
     }
     const code = String(msg.state?.roomCode || msg.roomCode || '').toUpperCase();
-    if (code) {
+    if (code && code !== myRoomCode) {
       myRoomCode = code;
-      (window as any).__unoRoomCode = code;
-      // Luôn đăng ký presence cho phòng hiện tại (hostWatchRef/hostPresenceRef có thể còn ref cũ).
-      console.log('[UNO] presence for', code, 'hostAuthority=', hostAuthority);
-      if (hostAuthority) {
-        hostPresenceRef = null;
-        claimHostPresence(code);
-        console.log('[UNO] claimed, hostPresenceRef=', !!hostPresenceRef);
-      } else {
-        hostWatchRef = null;
-        watchHostPresence(code);
-        console.log('[UNO] watching, hostWatchRef=', !!hostWatchRef);
-      }
+      if (hostAuthority) claimHostPresence(code);
+      else watchHostPresence(code);
     }
     onMessage(msg);
   });
@@ -295,7 +257,7 @@ export function sendUnoMessage(msg: ClientMessage) {
       hasJoinedRoom = false;
       return;
     }
-    const leavingCode = (window as any).__unoRoomCode || myRoomCode;
+    const leavingCode = myRoomCode;
     if (hostAuthority && leavingCode && db) {
       void db.ref(`${ROOT}/state/${leavingCode}/hostOnline`).set(false).catch(() => {});
       void db.ref(`${ROOT}/lobby/${leavingCode}`).remove().catch(() => {});
@@ -308,7 +270,6 @@ export function sendUnoMessage(msg: ClientMessage) {
     };
     stopHostWatch();
     myRoomCode = '';
-    (window as any).__unoRoomCode = '';
     myPlayerId = '';
     myPlayerToken = '';
     hasJoinedRoom = false;
@@ -335,10 +296,9 @@ export function sendUnoMessage(msg: ClientMessage) {
 
 export function disconnectUnoFirebase() {
   if (!db) return;
-  const code = (window as any).__unoRoomCode || myRoomCode;
-  if (hostAuthority && code) {
-    void db.ref(`${ROOT}/state/${code}/hostOnline`).set(false).catch(() => {});
-    void db.ref(`${ROOT}/lobby/${code}`).remove().catch(() => {});
+  if (hostAuthority && myRoomCode) {
+    void db.ref(`${ROOT}/state/${myRoomCode}/hostOnline`).set(false).catch(() => {});
+    void db.ref(`${ROOT}/lobby/${myRoomCode}`).remove().catch(() => {});
   }
   if (hostPresenceRef) {
     hostPresenceRef.onDisconnect().cancel();
@@ -346,7 +306,6 @@ export function disconnectUnoFirebase() {
   }
   stopHostWatch();
   myRoomCode = '';
-  (window as any).__unoRoomCode = '';
   db.ref(`${ROOT}/views/${myClientId}`).off();
   db.ref(`${ROOT}/intents`).off();
   disconnectBrowserClient(myClientId);
