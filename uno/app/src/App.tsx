@@ -220,6 +220,8 @@ export default function App() {
   const connectAndSend = useCallback((initialMsg: ClientMessage) => {
     setErrorMsg(null);
     setConnecting(true);
+    setGameState(null);
+    setLocalPlayerId('');
     connectUnoFirebase((data: ServerMessage) => {
       if (leavingRoomRef.current) return;
       if (data.type === 'ROOM_JOINED') {
