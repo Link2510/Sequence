@@ -138,7 +138,7 @@ export type ClientMessage =
   | { type: 'CALL_UNO' }
   | { type: 'CATCH_UNO'; targetPlayerId: string }
   | { type: 'NEW_ROUND' }
-  | { type: 'LEAVE_ROOM' };
+  | { type: 'LEAVE_ROOM'; roomCode?: string; playerId?: string; playerToken?: string };
 
 export type ServerMessage =
   | { type: 'ROOM_JOINED'; roomCode: string; playerId: string; playerToken: string; state: GameState }

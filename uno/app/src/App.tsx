@@ -23,6 +23,7 @@ import {
   disconnectUnoFirebase,
   getUnoIdentity,
   sendUnoMessage,
+  setUnoGuardError,
   subscribeUnoLobby,
   type UnoRoomView,
 } from './utils/unoFirebase.ts';
@@ -292,6 +293,10 @@ export default function App() {
       }
     }
   }, [handleJoinOnlineRoom]);
+
+  useEffect(() => {
+    setUnoGuardError(setErrorMsg);
+  }, []);
 
   // Lấy danh sách phòng đang mở để người chơi khác thấy và vào.
   useEffect(() => {

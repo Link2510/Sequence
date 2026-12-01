@@ -7,6 +7,7 @@ import {
   setUnoEmitFn,
   setUnoPublishFn,
   hasUnoRoom,
+  isClientInRoom,
 } from './unoServerCore.ts';
 import type { UnoRoomView } from './unoServerCore.ts';
 export type { UnoRoomView } from './unoServerCore.ts';
@@ -27,9 +28,13 @@ let initPromise: Promise<boolean> | null = null;
 let identityPromise: Promise<string> | null = null;
 let myClientId = '';
 let myRoomCode = '';
+let myPlayerId = '';
+let myPlayerToken = '';
 let hostAuthority = false;
 let hostListening = false;
 let onMessage: (msg: ServerMessage) => void = () => {};
+let onGuardError: (message: string) => void = () => {};
+export function setUnoGuardError(fn: (message: string) => void) { onGuardError = fn; }
 const queued: ClientMessage[] = [];
 
 let hostPresenceRef: any = null;
@@ -159,11 +164,22 @@ function startHostListening() {
   hostListening = true;
   db.ref(`${ROOT}/intents`).on('child_added', (snap: any) => {
     const data = snap.val();
-    if (!data || data.clientId === myClientId) return;
+    if (!data) return;
+    let msg: ClientMessage | null = null;
+    try { msg = JSON.parse(data.raw) as ClientMessage; } catch { /* malformed */ }
+    if (data.clientId === myClientId) {
+      if (msg?.type === 'JOIN_ROOM' && isClientInRoom(msg.roomCode, myClientId)) {
+        void db.ref(`${ROOT}/views/${myClientId}`).set({
+          type: 'ERROR',
+          message: 'Bạn đã có ghế trong phòng này (cùng phiên đăng nhập). Hãy dùng tab/điện thoại khác.',
+          updatedAt: Date.now(),
+        }).catch(() => {});
+      }
+      return;
+    }
     let code = '';
     try {
-      const msg = JSON.parse(data.raw) as ClientMessage;
-      code = String((msg as any).roomCode || '').toUpperCase();
+      code = String((msg as any)?.roomCode || '').toUpperCase();
     } catch { /* malformed */ }
     if (code && !hasUnoRoom(code)) return;
     try {
@@ -205,6 +221,10 @@ export async function connectUnoFirebase(
   db.ref(`${ROOT}/views/${myClientId}`).on('value', (snap: any) => {
     const msg = snap.val();
     if (!msg || typeof msg.type !== 'string') return;
+    if (msg.type === 'ROOM_JOINED') {
+      myPlayerId = String(msg.playerId || '');
+      myPlayerToken = String(msg.playerToken || '');
+    }
     const code = String(msg.state?.roomCode || msg.roomCode || '').toUpperCase();
     if (code && code !== myRoomCode) {
       myRoomCode = code;
@@ -224,12 +244,30 @@ export function sendUnoMessage(msg: ClientMessage) {
     startHostListening();
   }
   if (msg.type === 'LEAVE_ROOM') {
-    if (hostAuthority && myRoomCode && db) {
-      void db.ref(`${ROOT}/state/${myRoomCode}/hostOnline`).set(false).catch(() => {});
-      void db.ref(`${ROOT}/lobby/${myRoomCode}`).remove().catch(() => {});
+    const leavingCode = myRoomCode;
+    if (hostAuthority && leavingCode && db) {
+      void db.ref(`${ROOT}/state/${leavingCode}/hostOnline`).set(false).catch(() => {});
+      void db.ref(`${ROOT}/lobby/${leavingCode}`).remove().catch(() => {});
     }
+    msg = {
+      ...msg,
+      roomCode: leavingCode || (msg as { roomCode?: string }).roomCode,
+      playerId: myPlayerId || (msg as { playerId?: string }).playerId,
+      playerToken: myPlayerToken || (msg as { playerToken?: string }).playerToken,
+    };
     stopHostWatch();
     myRoomCode = '';
+    myPlayerId = '';
+    myPlayerToken = '';
+  }
+  if (msg.type === 'JOIN_ROOM') {
+    const code = String((msg as { roomCode?: string }).roomCode || '').toUpperCase();
+    if (code && isClientInRoom(code, myClientId)) {
+      onGuardError(
+        'Bạn đã có ghế trong phòng này (cùng phiên đăng nhập). Hãy dùng tab/điện thoại khác.'
+      );
+      return;
+    }
   }
   if (!db || !initPromise) {
     queued.push(msg);
