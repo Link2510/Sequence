@@ -490,6 +490,7 @@ function handleDisconnect(ws: UnoSocket, explicitLeave = false): void {
     if (remainingHumans.length === 0) {
       clearRoomTimer(room.roomCode);
       rooms.delete(room.roomCode);
+      publishFn(null, room.roomCode);
       return;
     }
     if (player.isHost) {
@@ -527,6 +528,7 @@ export function handleGuestDisconnect(roomCode: string, playerId: string): boole
   if (remainingHumans.length === 0) {
     clearRoomTimer(room.roomCode);
     rooms.delete(room.roomCode);
+    publishFn(null, room.roomCode);
     return true;
   }
   if (player.isHost) {
