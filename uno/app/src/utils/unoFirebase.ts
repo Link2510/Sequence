@@ -40,6 +40,7 @@ export function setUnoGuardError(fn: (message: string) => void) { onGuardError =
 const queued: ClientMessage[] = [];
 
 let hostPresenceRef: any = null;
+let hostPresenceCode: string | null = null;
 let hostWatchRef: any = null;
 let hostGoneTimer: ReturnType<typeof setTimeout> | null = null;
 let ownConnWatchStarted = false;
@@ -118,7 +119,12 @@ function cancelHostGoneTimer() {
 }
 
 function claimHostPresence(code: string) {
-  if (!db || !code || hostPresenceRef) return;
+  if (!db || !code) return;
+  if (hostPresenceCode === code && hostPresenceRef) return;
+  if (hostPresenceRef) {
+    try { hostPresenceRef.onDisconnect().cancel(); } catch { /* ignore */ }
+  }
+  hostPresenceCode = code;
   hostPresenceRef = db.ref(`${ROOT}/state/${code}/hostOnline`);
   hostPresenceRef.onDisconnect().set(false);
   hostPresenceRef.set(true);
@@ -130,6 +136,7 @@ function stopHostWatch() {
     hostWatchRef = null;
   }
   cancelHostGoneTimer();
+  hostPresenceCode = null;
 }
 
 function watchHostPresence(code: string) {

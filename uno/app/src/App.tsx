@@ -320,7 +320,15 @@ export default function App() {
     };
   }, []);
 
-  // Cleanup timers và kết nối RTDB khi rời trang.
+  // Cleanup timers và kết nối RTDB khi rời trang (chỉ khi unmount — không theo gameState).
+  useEffect(() => {
+    return () => {
+      clearAITimer();
+      disconnectUnoFirebase();
+    };
+  }, [clearAITimer]);
+
+  // Lắng nghe sự kiện thoại/trang bị đóng để gửi LEAVE_ROOM khi rời phòng.
   useEffect(() => {
     const onExit = () => {
       if (gameState?.mode !== 'online' || leavingRoomRef.current) return;
@@ -335,8 +343,6 @@ export default function App() {
     return () => {
       window.removeEventListener('beforeunload', onExit);
       window.removeEventListener('pagehide', onExit);
-      clearAITimer();
-      disconnectUnoFirebase();
     };
   }, [clearAITimer, gameState?.mode, gameState?.roomCode]);
 
