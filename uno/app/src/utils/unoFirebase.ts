@@ -29,6 +29,7 @@ let identityPromise: Promise<string> | null = null;
 let myClientId = '';
 let myRoomCode = '';
 let myPlayerId = '';
+let hasJoinedRoom = false;
 let myPlayerToken = '';
 let hostAuthority = false;
 let hostListening = false;
@@ -224,6 +225,9 @@ export async function connectUnoFirebase(
     if (msg.type === 'ROOM_JOINED') {
       myPlayerId = String(msg.playerId || '');
       myPlayerToken = String(msg.playerToken || '');
+      hasJoinedRoom = true;
+    } else if (msg.type === 'ROOM_LEFT' || msg.type === 'ERROR') {
+      hasJoinedRoom = false;
     }
     const code = String(msg.state?.roomCode || msg.roomCode || '').toUpperCase();
     if (code && code !== myRoomCode) {
@@ -244,6 +248,15 @@ export function sendUnoMessage(msg: ClientMessage) {
     startHostListening();
   }
   if (msg.type === 'LEAVE_ROOM') {
+    if (!hasJoinedRoom) {
+      // Cùng phiên/uid với host → chưa thực sự vào phòng, không gửi intent để tránh xoá host.
+      stopHostWatch();
+      myRoomCode = '';
+      myPlayerId = '';
+      myPlayerToken = '';
+      hasJoinedRoom = false;
+      return;
+    }
     const leavingCode = myRoomCode;
     if (hostAuthority && leavingCode && db) {
       void db.ref(`${ROOT}/state/${leavingCode}/hostOnline`).set(false).catch(() => {});
@@ -259,6 +272,7 @@ export function sendUnoMessage(msg: ClientMessage) {
     myRoomCode = '';
     myPlayerId = '';
     myPlayerToken = '';
+    hasJoinedRoom = false;
   }
   if (msg.type === 'JOIN_ROOM') {
     const code = String((msg as { roomCode?: string }).roomCode || '').toUpperCase();
