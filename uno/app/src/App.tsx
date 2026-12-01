@@ -320,11 +320,23 @@ export default function App() {
 
   // Cleanup timers và kết nối RTDB khi rời trang.
   useEffect(() => {
+    const onExit = () => {
+      if (gameState?.mode !== 'online' || leavingRoomRef.current) return;
+      sendOnlineMessage({
+        type: 'LEAVE_ROOM',
+        roomCode: gameState?.roomCode,
+        playerToken: sessionStorage.getItem(`uno_token_${gameState?.roomCode}`) || undefined,
+      });
+    };
+    window.addEventListener('beforeunload', onExit);
+    window.addEventListener('pagehide', onExit);
     return () => {
+      window.removeEventListener('beforeunload', onExit);
+      window.removeEventListener('pagehide', onExit);
       clearAITimer();
       disconnectUnoFirebase();
     };
-  }, [clearAITimer]);
+  }, [clearAITimer, gameState?.mode, gameState?.roomCode]);
 
   // Unified Action Dispatchers (AI local vs Online WS)
   const handlePlayCard = (cardId: string, chosenColor?: ActiveColor) => {
@@ -420,7 +432,11 @@ export default function App() {
       setGameState(null);
     } else {
       leavingRoomRef.current = true;
-      sendOnlineMessage({ type: 'LEAVE_ROOM' });
+      sendOnlineMessage({
+        type: 'LEAVE_ROOM',
+        roomCode: gameState?.roomCode,
+        playerToken: sessionStorage.getItem(`uno_token_${gameState?.roomCode}`) || undefined,
+      });
       disconnectUnoFirebase();
       setGameState(null);
       const url = new URL(window.location.href);
