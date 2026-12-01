@@ -61,6 +61,7 @@ export default function App() {
 
   // Danh sách phòng công khai (Firebase RTDB)
   const [publicRooms, setPublicRooms] = useState<UnoRoomView[]>([]);
+  const leavingRoomRef = useRef<boolean>(false);
 
   const handlePlayerNameChange = (name: string) => {
     setPlayerName(name);
@@ -141,6 +142,7 @@ export default function App() {
   }, [clearAITimer, syncLocalAIState]);
 
   const handleStartAI = (playerCount: 2 | 3 | 4) => {
+    leavingRoomRef.current = false;
     clearAITimer();
     setErrorMsg(null);
     const cleanName = playerName.trim() || 'Bạn';
@@ -219,6 +221,7 @@ export default function App() {
     setErrorMsg(null);
     setConnecting(true);
     connectUnoFirebase((data: ServerMessage) => {
+      if (leavingRoomRef.current) return;
       if (data.type === 'ROOM_JOINED') {
         setConnecting(false);
         setErrorMsg(null);
@@ -255,6 +258,7 @@ export default function App() {
   }, []);
 
   const handleCreateOnlineRoom = () => {
+    leavingRoomRef.current = false;
     clearAITimer();
     aiRoomRef.current = null;
     connectAndSend({
@@ -266,6 +270,7 @@ export default function App() {
 
   const handleJoinOnlineRoom = useCallback(
     (code: string) => {
+      leavingRoomRef.current = false;
       clearAITimer();
       aiRoomRef.current = null;
       const upper = code.trim().toUpperCase();
@@ -412,7 +417,9 @@ export default function App() {
       aiRoomRef.current = null;
       setGameState(null);
     } else {
+      leavingRoomRef.current = true;
       sendOnlineMessage({ type: 'LEAVE_ROOM' });
+      disconnectUnoFirebase();
       setGameState(null);
       const url = new URL(window.location.href);
       url.searchParams.delete('room');
