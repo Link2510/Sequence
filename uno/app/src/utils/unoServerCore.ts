@@ -562,6 +562,7 @@ export function handleGuestDisconnect(roomCode: string, playerId: string): boole
   pushActionLog(room, `${player.name} đã rời bàn.`, 'system');
   broadcastRoomState(room);
   scheduleAITurnIfNeeded(room);
+  publishRoomSnapshot(room);
   return false;
 }
 
