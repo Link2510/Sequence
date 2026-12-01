@@ -72,20 +72,6 @@ function clearRoomTimer(roomCode: string): void {
   }
 }
 
-function publishRoomSnapshot(room: InternalGameRoom): void {
-  const host = room.players.find((p) => p.isHost && !p.isAI);
-  publishFn(
-    {
-      code: room.roomCode,
-      hostName: host?.name ?? 'Chủ phòng',
-      players: room.players.filter((p) => !p.isAI).length,
-      status: room.phase === 'LOBBY' ? 'WAITING' : 'PLAYING',
-      ts: lastActivity.get(room.roomCode) ?? Date.now(),
-    } as never,
-    room.roomCode
-  );
-}
-
 function scheduleAITurnIfNeeded(room: InternalGameRoom): void {
   clearRoomTimer(room.roomCode);
   if (room.phase !== 'PLAYING') return;
@@ -504,7 +490,6 @@ function handleDisconnect(ws: UnoSocket, explicitLeave = false): void {
     if (remainingHumans.length === 0) {
       clearRoomTimer(room.roomCode);
       rooms.delete(room.roomCode);
-      publishFn(null, room.roomCode);
       return;
     }
     if (player.isHost) {
@@ -523,47 +508,12 @@ function handleDisconnect(ws: UnoSocket, explicitLeave = false): void {
     pushActionLog(room, `${player.name} đã rời bàn.`, 'system');
     broadcastRoomState(room);
     scheduleAITurnIfNeeded(room);
-    publishRoomSnapshot(room);
     return;
   }
 
   // Temporary disconnect during active game: mark offline, allow reconnect via token
   player.connected = false;
   broadcastRoomState(room);
-}
-
-export function handleGuestDisconnect(roomCode: string, playerId: string): boolean {
-  const room = rooms.get((roomCode || '').toUpperCase());
-  if (!room) return false;
-  const idx = room.players.findIndex((p) => p.id === playerId);
-  if (idx === -1) return false;
-  const player = room.players[idx];
-  if (player.isAI) return false;
-  const remainingHumans = room.players.filter((p) => !p.isAI && p.id !== player.id);
-  if (remainingHumans.length === 0) {
-    clearRoomTimer(room.roomCode);
-    rooms.delete(room.roomCode);
-    publishFn(null, room.roomCode);
-    return true;
-  }
-  if (player.isHost) {
-    player.isHost = false;
-    remainingHumans[0].isHost = true;
-  }
-  if (room.phase === 'LOBBY') {
-    room.players.splice(idx, 1);
-    assignTeams(room.players, room.rules.teamMode);
-  } else {
-    // Convert leaving player into AI during PLAYING or ROUND_OVER to preserve seats and 2v2 teams
-    player.isAI = true;
-    player.connected = true;
-    player.name = player.name.endsWith('(AI)') ? player.name : `${player.name} (AI)`;
-  }
-  pushActionLog(room, `${player.name} đã rời bàn.`, 'system');
-  broadcastRoomState(room);
-  scheduleAITurnIfNeeded(room);
-  publishRoomSnapshot(room);
-  return false;
 }
 
 
