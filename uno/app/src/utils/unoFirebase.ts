@@ -244,10 +244,13 @@ export async function connectUnoFirebase(
     if (code) {
       myRoomCode = code;
       (window as any).__unoRoomCode = code;
-      if (code !== (window as any).__unoRoomCodeSet) {
-        (window as any).__unoRoomCodeSet = code;
-        if (hostAuthority) claimHostPresence(code);
-        else watchHostPresence(code);
+      // Luôn đăng ký presence cho phòng hiện tại (hostWatchRef/hostPresenceRef có thể còn ref cũ).
+      if (hostAuthority) {
+        hostPresenceRef = null;
+        claimHostPresence(code);
+      } else {
+        hostWatchRef = null;
+        watchHostPresence(code);
       }
     }
     onMessage(msg);
