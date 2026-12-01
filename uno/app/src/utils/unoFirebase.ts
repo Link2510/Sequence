@@ -118,6 +118,9 @@ export function claimHostPresence(code: string) {
   if (!db || !code || hostPresenceRef) return;
   const ref = db.ref(`${ROOT}/state/${code}/hostOnline`);
   hostPresenceRef = ref;
+  // Ghi ngay (nếu đã connected) và đăng ký lại khi reconnect.
+  ref.set(true);
+  ref.onDisconnect().set(false);
   db.ref('.info/connected').on('value', (snap: any) => {
     if (snap.val() === true) {
       ref.set(true);
