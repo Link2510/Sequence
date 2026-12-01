@@ -414,6 +414,19 @@ export default function App() {
     };
   }, [clientId]);
 
+  // Khi đóng tab/trình duyệt, báo host để phòng cập nhật số người ngay.
+  useEffect(() => {
+    const onExit = () => {
+      if (!onlineRoom?.code) return;
+      sendWsMessage({ type: 'LEAVE_ROOM', clientId, code: onlineRoom.code });
+    };
+    window.addEventListener('beforeunload', onExit);
+    window.addEventListener('pagehide', onExit);
+    return () => {
+      window.removeEventListener('beforeunload', onExit);
+      window.removeEventListener('pagehide', onExit);
+    };
+  }, [onlineRoom?.code, clientId]);
   // Animate online pawn step-by-step whenever server broadcasts a new lastMove
   useEffect(() => {
     const move = onlineRoom?.game?.lastMove;
